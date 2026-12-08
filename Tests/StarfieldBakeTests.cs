@@ -247,7 +247,7 @@ namespace PixelEngine.Tests
             var strip = StarfieldBakeRecipe.CreateStrip(777, CellH);
             var nadir = StarfieldBakeRecipe.CreateNadir(777, CellH);
             Assert.AreEqual(strip.NebulaAngleDegrees, nadir.NebulaAngleDegrees);
-            Assert.AreEqual(strip.NebulaEdge, nadir.NebulaEdge);
+            Assert.AreEqual(strip.NebulaRamp0, nadir.NebulaRamp0);
             Assert.AreEqual(strip.LaneDepth, nadir.LaneDepth);
             Assert.Greater(nadir.NebulaWidthPixels, strip.NebulaWidthPixels,
                 "The nadir wash is wider than the strip band, the shape of a haze picture.");
@@ -289,13 +289,13 @@ namespace PixelEngine.Tests
         }
 
         [Test]
-        public void NebulaColors_RunEdgeToCoreInLightness()
+        public void NebulaRamp_RunsDenseEdgeToBrightCore()
         {
             for (int seed = 0; seed < 60; seed++)
             {
                 var recipe = StarfieldBakeRecipe.CreateStrip(seed, CellH);
-                Assert.Less(recipe.NebulaEdge.grayscale, recipe.NebulaMid.grayscale, $"seed {seed}");
-                Assert.Less(recipe.NebulaMid.grayscale, recipe.NebulaCore.grayscale, $"seed {seed}");
+                Assert.Less(recipe.NebulaRamp0.grayscale, recipe.NebulaRamp7.grayscale,
+                    $"seed {seed}: the ramp runs dense edge to bright core, so the band flows in lightness.");
             }
         }
 
@@ -408,6 +408,9 @@ namespace PixelEngine.Tests
             Assert.AreEqual(first.NebulaOffsetPixels, second.NebulaOffsetPixels);
             Assert.AreEqual(first.NebulaWidthPixels, second.NebulaWidthPixels);
             Assert.AreEqual(first.NebulaScale, second.NebulaScale);
+            Assert.AreEqual(first.NebulaRidgeMix, second.NebulaRidgeMix);
+            Assert.AreEqual(first.NebulaFilamentScale, second.NebulaFilamentScale);
+            Assert.AreEqual(first.NebulaDustScale, second.NebulaDustScale);
             Assert.AreEqual(first.NebulaWarpPixels, second.NebulaWarpPixels);
             Assert.AreEqual(first.NebulaFloor, second.NebulaFloor);
             Assert.AreEqual(first.NebulaContrast, second.NebulaContrast);
@@ -415,9 +418,9 @@ namespace PixelEngine.Tests
             Assert.AreEqual(first.NebulaCover, second.NebulaCover);
             Assert.AreEqual(first.GlowWidthBands, second.GlowWidthBands);
             Assert.AreEqual(first.GlowCover, second.GlowCover);
-            Assert.AreEqual(first.NebulaEdge, second.NebulaEdge);
-            Assert.AreEqual(first.NebulaMid, second.NebulaMid);
-            Assert.AreEqual(first.NebulaCore, second.NebulaCore);
+            Assert.AreEqual(first.NebulaRamp0, second.NebulaRamp0);
+            Assert.AreEqual(first.NebulaRamp7, second.NebulaRamp7);
+            Assert.AreEqual(first.DustTint, second.DustTint);
             Assert.AreEqual(first.LaneScale, second.LaneScale);
             Assert.AreEqual(first.LaneDepth, second.LaneDepth);
             Assert.AreEqual(first.StarStrength, second.StarStrength);
