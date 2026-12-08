@@ -43,7 +43,17 @@ namespace PixelEngine.Presentation
         public Color DeepBottom;
         public int GradientBands;
 
+        /// <summary>The phase of the spine wave, in degrees. The band's center line is a sine of the
+        /// strip fraction, and this phase shifts the sine, so one seed keeps its band's sway.</summary>
         public float NebulaAngleDegrees;
+
+        /// <summary>The spine wave's first amplitude, in field pixels: the height the sine swings
+        /// above and below its offset.</summary>
+        public float NebulaWaveAmplitudePixels;
+
+        /// <summary>The spine wave's second harmonic amplitude, in field pixels: the smaller bend at
+        /// twice the frequency that keeps the wave from reading as one plain sine.</summary>
+        public float NebulaWaveSecondAmplitudePixels;
         public float NebulaOffsetPixels;
         public float NebulaWidthPixels;
         public float NebulaScale;
@@ -77,6 +87,8 @@ namespace PixelEngine.Presentation
         static readonly int DeepBottomId = Shader.PropertyToID("_DeepBottom");
         static readonly int GradientBandsId = Shader.PropertyToID("_GradientBands");
         static readonly int NebulaAngleId = Shader.PropertyToID("_NebulaAngle");
+        static readonly int NebulaWaveAmpId = Shader.PropertyToID("_NebulaWaveAmp");
+        static readonly int NebulaWaveAmp2Id = Shader.PropertyToID("_NebulaWaveAmp2");
         static readonly int NebulaOffsetId = Shader.PropertyToID("_NebulaOffset");
         static readonly int NebulaWidthId = Shader.PropertyToID("_NebulaWidth");
         static readonly int NebulaScaleId = Shader.PropertyToID("_NebulaScale");
@@ -180,6 +192,10 @@ namespace PixelEngine.Presentation
             recipe.GradientBands = stream.IntRange(StarfieldBakeRules.GradientBandsMin, StarfieldBakeRules.GradientBandsMax);
 
             recipe.NebulaAngleDegrees = stream.Range(StarfieldBakeRules.NebulaAngleMin, StarfieldBakeRules.NebulaAngleMax);
+            recipe.NebulaWaveAmplitudePixels = stream.Range(StarfieldBakeRules.NebulaWaveAmplitudeFractionMin,
+                StarfieldBakeRules.NebulaWaveAmplitudeFractionMax) * height;
+            recipe.NebulaWaveSecondAmplitudePixels = stream.Range(StarfieldBakeRules.NebulaWaveSecondAmplitudeFractionMin,
+                StarfieldBakeRules.NebulaWaveSecondAmplitudeFractionMax) * height;
             recipe.NebulaOffsetPixels = stream.Range(StarfieldBakeRules.NebulaOffsetFractionMin,
                 StarfieldBakeRules.NebulaOffsetFractionMax) * height;
             recipe.NebulaWidthPixels = stream.Range(StarfieldBakeRules.NebulaWidthFractionMin,
@@ -238,6 +254,8 @@ namespace PixelEngine.Presentation
             material.SetColor(DeepBottomId, DeepBottom);
             material.SetFloat(GradientBandsId, GradientBands);
             material.SetFloat(NebulaAngleId, NebulaAngleDegrees);
+            material.SetFloat(NebulaWaveAmpId, NebulaWaveAmplitudePixels);
+            material.SetFloat(NebulaWaveAmp2Id, NebulaWaveSecondAmplitudePixels);
             material.SetFloat(NebulaOffsetId, NebulaOffsetPixels);
             material.SetFloat(NebulaWidthId, NebulaWidthPixels);
             material.SetFloat(NebulaScaleId, NebulaScale);
@@ -346,13 +364,19 @@ namespace PixelEngine.Presentation
 
         public const float DeepHueMin = 0.55f, DeepHueMax = 0.95f;
         public const float DeepSaturationMin = 0.55f, DeepSaturationMax = 0.85f;
-        public const float DeepTopValueMin = 0.03f, DeepTopValueMax = 0.07f;
-        public const float DeepBottomValueMin = 0.08f, DeepBottomValueMax = 0.18f;
+
+        // The top of the view draws brighter than the bottom, the direction the authored palette
+        // states: its deepTop swatch reads brighter than its deepBottom. The values sit inside the
+        // palette's own deep colors, so a seed draws its sky in the same family the palette names.
+        public const float DeepTopValueMin = 0.14f, DeepTopValueMax = 0.20f;
+        public const float DeepBottomValueMin = 0.06f, DeepBottomValueMax = 0.11f;
         public const float DeepBottomSaturationScale = 0.85f;
 
         public const int GradientBandsMin = 8, GradientBandsMax = 18;
 
-        public const float NebulaAngleMin = 0f, NebulaAngleMax = 180f;
+        // The phase of the spine wave, in degrees: a full turn, so the wave's sway reads at every
+        // position around the strip.
+        public const float NebulaAngleMin = 0f, NebulaAngleMax = 360f;
         public const float NebulaOffsetFractionMin = -0.18f, NebulaOffsetFractionMax = 0.18f;
         public const float NebulaWidthFractionMin = 0.14f, NebulaWidthFractionMax = 0.42f;
         public const float NebulaScaleMin = 0.045f, NebulaScaleMax = 0.09f;
@@ -369,6 +393,10 @@ namespace PixelEngine.Presentation
         public const float NebulaEdgeValueMin = 0.20f, NebulaEdgeValueMax = 0.32f;
         public const float NebulaStepMin = 0.10f, NebulaStepMax = 0.18f;
         public const float NebulaValueCeiling = 0.72f;
+
+        // The spine wave's amplitudes as fractions of the cell height, the unit the band widths read.
+        public const float NebulaWaveAmplitudeFractionMin = 0.06f, NebulaWaveAmplitudeFractionMax = 0.20f;
+        public const float NebulaWaveSecondAmplitudeFractionMin = 0.01f, NebulaWaveSecondAmplitudeFractionMax = 0.05f;
 
         public const float LaneScaleMin = 0.035f, LaneScaleMax = 0.07f;
         public const float LaneDepthMin = 0.35f, LaneDepthMax = 0.75f;
@@ -422,6 +450,8 @@ namespace PixelEngine.Presentation
         {
             return InRange(recipe.GradientBands, StarfieldBakeShaderRanges.GradientBandsMin, StarfieldBakeShaderRanges.GradientBandsMax)
                 && InRange(recipe.NebulaAngleDegrees, StarfieldBakeShaderRanges.NebulaAngleMin, StarfieldBakeShaderRanges.NebulaAngleMax)
+                && InRange(recipe.NebulaWaveAmplitudePixels, StarfieldBakeShaderRanges.NebulaWaveAmplitudeMin, StarfieldBakeShaderRanges.NebulaWaveAmplitudeMax)
+                && InRange(recipe.NebulaWaveSecondAmplitudePixels, StarfieldBakeShaderRanges.NebulaWaveSecondAmplitudeMin, StarfieldBakeShaderRanges.NebulaWaveSecondAmplitudeMax)
                 && InRange(recipe.NebulaFloor, StarfieldBakeShaderRanges.NebulaFloorMin, StarfieldBakeShaderRanges.NebulaFloorMax)
                 && InRange(recipe.NebulaContrast, StarfieldBakeShaderRanges.NebulaContrastMin, StarfieldBakeShaderRanges.NebulaContrastMax)
                 && InRange(recipe.NebulaBands, StarfieldBakeShaderRanges.NebulaBandsMin, StarfieldBakeShaderRanges.NebulaBandsMax)
@@ -471,7 +501,9 @@ namespace PixelEngine.Presentation
             // hue and a saturation, so their grayscale order is their authored value order.
             if (!InRange(recipe.Seed, SeedMin, SeedMax)) { return "seed " + recipe.Seed; }
             if (!InRange(recipe.GradientBands, gradientMin, GradientBandsMax)) { return "gradient bands " + recipe.GradientBands; }
-            if (!InRange(recipe.NebulaAngleDegrees, NebulaAngleMin, NebulaAngleMax)) { return "nebula angle " + recipe.NebulaAngleDegrees; }
+            if (!InRange(recipe.NebulaAngleDegrees, NebulaAngleMin, NebulaAngleMax)) { return "spine wave phase " + recipe.NebulaAngleDegrees; }
+            if (!InRange(recipe.NebulaWaveAmplitudePixels, NebulaWaveAmplitudeFractionMin * recipe.CellHeight, NebulaWaveAmplitudeFractionMax * recipe.CellHeight)) { return "spine wave amplitude " + recipe.NebulaWaveAmplitudePixels; }
+            if (!InRange(recipe.NebulaWaveSecondAmplitudePixels, NebulaWaveSecondAmplitudeFractionMin * recipe.CellHeight, NebulaWaveSecondAmplitudeFractionMax * recipe.CellHeight)) { return "spine second harmonic " + recipe.NebulaWaveSecondAmplitudePixels; }
             if (!InRange(recipe.NebulaScale, NebulaScaleMin * scaleScale, NebulaScaleMax * scaleScale)) { return "nebula scale " + recipe.NebulaScale; }
             if (!InRange(recipe.NebulaWarpPixels, NebulaWarpMin * warpScale, NebulaWarpMax * warpScale)) { return "nebula warp " + recipe.NebulaWarpPixels; }
             if (!InRange(recipe.NebulaFloor, NebulaFloorMin, NebulaFloorMax)) { return "nebula floor " + recipe.NebulaFloor; }
@@ -521,7 +553,9 @@ namespace PixelEngine.Presentation
     public static class StarfieldBakeShaderRanges
     {
         public const float GradientBandsMin = 2f, GradientBandsMax = 32f;
-        public const float NebulaAngleMin = 0f, NebulaAngleMax = 180f;
+        public const float NebulaAngleMin = 0f, NebulaAngleMax = 360f;
+        public const float NebulaWaveAmplitudeMin = 0f, NebulaWaveAmplitudeMax = 240f;
+        public const float NebulaWaveSecondAmplitudeMin = 0f, NebulaWaveSecondAmplitudeMax = 120f;
         public const float NebulaFloorMin = 0f, NebulaFloorMax = 0.9f;
         public const float NebulaContrastMin = 0.5f, NebulaContrastMax = 6f;
         public const float NebulaBandsMin = 2f, NebulaBandsMax = 32f;

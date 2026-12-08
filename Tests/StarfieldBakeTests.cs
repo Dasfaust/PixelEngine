@@ -207,6 +207,7 @@ namespace PixelEngine.Tests
             var first = StarfieldBakeRecipe.CreateStrip(11, CellH);
             var second = StarfieldBakeRecipe.CreateStrip(12, CellH);
             Assert.AreNotEqual(first.NebulaAngleDegrees, second.NebulaAngleDegrees);
+            Assert.AreNotEqual(first.NebulaWaveAmplitudePixels, second.NebulaWaveAmplitudePixels);
             Assert.AreNotEqual(first.DeepTop, second.DeepTop);
             Assert.AreNotEqual(first.NebulaCover, second.NebulaCover);
             Assert.AreNotEqual(first.StarDensity, second.StarDensity);
@@ -260,7 +261,21 @@ namespace PixelEngine.Tests
             Assert.AreEqual(small.NebulaWidthPixels * 2f, doubleSize.NebulaWidthPixels, 0.5f);
             Assert.AreEqual(small.NebulaOffsetPixels * 2f, doubleSize.NebulaOffsetPixels, 0.5f);
             Assert.AreEqual(small.NebulaAngleDegrees, doubleSize.NebulaAngleDegrees,
-                "The band angle carries no pixel unit, so it does not move with the size.");
+                "The spine wave phase carries no pixel unit, so it does not move with the size.");
+            Assert.AreEqual(small.NebulaWaveAmplitudePixels * 2f, doubleSize.NebulaWaveAmplitudePixels, 0.5f);
+            Assert.AreEqual(small.NebulaWaveSecondAmplitudePixels * 2f, doubleSize.NebulaWaveSecondAmplitudePixels, 0.5f);
+        }
+
+        [Test]
+        public void DeepSpace_DrawsTheTopBrighterThanTheBottom()
+        {
+            for (int seed = 0; seed < 60; seed++)
+            {
+                var recipe = StarfieldBakeRecipe.CreateStrip(seed, CellH);
+                Assert.Greater(recipe.DeepTop.grayscale, recipe.DeepBottom.grayscale,
+                    $"seed {seed}: the authored palette states its deepTop brighter than its deepBottom, " +
+                    "so the seed's sky draws in the same direction.");
+            }
         }
 
         [Test]
@@ -388,6 +403,8 @@ namespace PixelEngine.Tests
             Assert.AreEqual(first.DeepBottom, second.DeepBottom);
             Assert.AreEqual(first.GradientBands, second.GradientBands);
             Assert.AreEqual(first.NebulaAngleDegrees, second.NebulaAngleDegrees);
+            Assert.AreEqual(first.NebulaWaveAmplitudePixels, second.NebulaWaveAmplitudePixels);
+            Assert.AreEqual(first.NebulaWaveSecondAmplitudePixels, second.NebulaWaveSecondAmplitudePixels);
             Assert.AreEqual(first.NebulaOffsetPixels, second.NebulaOffsetPixels);
             Assert.AreEqual(first.NebulaWidthPixels, second.NebulaWidthPixels);
             Assert.AreEqual(first.NebulaScale, second.NebulaScale);
