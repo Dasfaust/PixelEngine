@@ -99,10 +99,11 @@ namespace PixelEngine.Presentation
     /// view with no rotation and no slide. The base layer keeps answering the yaw pose
     /// under it, and the caller owns when that pose freezes.
     ///
-    /// Parallax: the region shrinks with the parent camera's UV zoom at the
-    /// CameraConfig's backgroundParallaxModifier rate, so the background travels
-    /// slower than the world at a modifier below 1. The modifier multiplies the
-    /// travel above zoom 1, so zoom 1 shows the cell whole.
+    /// The read region is fixed: the cell whole, screen divided by the upscale
+    /// texels, at every camera zoom. Zoom magnifies the world and leaves the
+    /// backdrop alone, so the sampler's scale stays a constant integer and zoom
+    /// never resamples a texel grid. Parallax travel moves the region across the
+    /// atlas; the region itself keeps its size.
     ///
     /// Texture rules (importer-side, not enforced here): the atlas needs
     /// <c>mipMaps = off</c> and <c>wrapMode = Repeat</c> for the slide rule that the
@@ -285,11 +286,11 @@ namespace PixelEngine.Presentation
             float viewAspect = view.height > 0f ? view.width / view.height : 1f;
             float textureAspect = atlas.height > 0 ? atlas.width / (float)atlas.height : 1f;
 
+            // The read region stays the cell whole at every camera zoom: the box the
+            // sampler answers is a fixed screen-divided-by-upscale texel count, and a
+            // fixed box never resamples a texel grid under zoom. The parallax modifier
+            // no longer shrinks the region; travel moves it across the atlas instead.
             float zoom = 1f;
-            if (parentCamera != null && cameraConfig != null)
-            {
-                zoom = 1f + (parentCamera.GetUVZoomLevel() - 1f) * cameraConfig.backgroundParallaxModifier;
-            }
 
             AnsweredPose = samplingMode == AtlasSamplingMode.QuantizedSnap
                 ? AtlasBackgroundLayout.QuantizedPose(pose, quantizedStepsPerCell)
