@@ -459,15 +459,19 @@ namespace PixelEngine.Presentation
         public const float NebulaAngleMin = 0f, NebulaAngleMax = 360f;
         public const float NebulaOffsetFractionMin = -0.18f, NebulaOffsetFractionMax = 0.18f;
         public const float NebulaWidthFractionMin = 0.14f, NebulaWidthFractionMax = 0.42f;
-        public const float NebulaScaleMin = 0.045f, NebulaScaleMax = 0.09f;
-        public const float NebulaRidgeMixMin = 0.35f, NebulaRidgeMixMax = 0.65f;
+        // The detail scale answers wafting cloud mass: a finer scale reads as strands
+        // rather than as clouds. The ridge mix keeps only a hint of ridge, the contrast
+        // threshold stays soft so cloud edges waft, the floor and coverage let more of
+        // the field become cloud and paint it thicker.
+        public const float NebulaScaleMin = 0.035f, NebulaScaleMax = 0.07f;
+        public const float NebulaRidgeMixMin = 0.15f, NebulaRidgeMixMax = 0.35f;
         public const float NebulaFilamentScaleMin = 0.35f, NebulaFilamentScaleMax = 0.60f;
         public const float NebulaDustScaleMin = 0.45f, NebulaDustScaleMax = 0.80f;
         public const float NebulaWarpMin = 4f, NebulaWarpMax = 14f;
-        public const float NebulaFloorMin = 0.20f, NebulaFloorMax = 0.38f;
-        public const float NebulaContrastMin = 1.8f, NebulaContrastMax = 3.4f;
+        public const float NebulaFloorMin = 0.14f, NebulaFloorMax = 0.26f;
+        public const float NebulaContrastMin = 1.2f, NebulaContrastMax = 2.2f;
         public const int NebulaBandsMin = 4, NebulaBandsMax = 8;
-        public const float NebulaCoverMin = 0.55f, NebulaCoverMax = 0.90f;
+        public const float NebulaCoverMin = 0.70f, NebulaCoverMax = 1.00f;
 
         // The nebula color walks a ramp of palette stops. The seed picks one family, and every
         // stop is an ENDESGA-64 entry, so the band flows inside one palette family instead of
