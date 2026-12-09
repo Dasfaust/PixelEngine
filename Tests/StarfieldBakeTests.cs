@@ -428,19 +428,23 @@ namespace PixelEngine.Tests
             Assert.AreEqual(first.CavityRim, second.CavityRim);
             Assert.AreEqual(first.CavityRimColor, second.CavityRimColor);
             Assert.AreEqual(first.SecondaryTint, second.SecondaryTint);
+            Assert.AreEqual(first.SecondaryTintB, second.SecondaryTintB);
+            Assert.AreEqual(first.SecondaryTintC, second.SecondaryTintC);
             Assert.AreEqual(first.SecondaryCloud, second.SecondaryCloud);
-            Assert.AreEqual(first.CloudCount, second.CloudCount);
+            Assert.AreEqual(first.SecondaryBandThin, second.SecondaryBandThin);
             Assert.AreEqual(first.ClusterCount, second.ClusterCount);
             Assert.AreEqual(first.ClusterBoost, second.ClusterBoost);
-            Assert.AreEqual(first.HeroCount, second.HeroCount);
+            Assert.AreEqual(first.StarSizeMix, second.StarSizeMix);
+            Assert.AreEqual(first.StarEdgeDark, second.StarEdgeDark);
+            Assert.AreEqual(first.HeroFraction, second.HeroFraction);
             Assert.AreEqual(first.GalaxyCount, second.GalaxyCount);
+            Assert.AreEqual(first.GalaxyCoreB, second.GalaxyCoreB);
+            Assert.AreEqual(first.GalaxyHaloB, second.GalaxyHaloB);
             Assert.AreEqual(first.GalaxyCore, second.GalaxyCore);
             Assert.AreEqual(first.GalaxyHalo, second.GalaxyHalo);
             Assert.AreEqual(first.StarStrength, second.StarStrength);
             Assert.AreEqual(first.StarDensity, second.StarDensity);
-            Assert.AreEqual(first.StarSizePixels, second.StarSizePixels);
-            Assert.AreEqual(first.StarSizeSpread, second.StarSizeSpread);
-            Assert.AreEqual(first.StarBands, second.StarBands);
+
             Assert.AreEqual(first.StarCool, second.StarCool);
             Assert.AreEqual(first.StarWarm, second.StarWarm);
             Assert.AreEqual(first.Exposure, second.Exposure);
