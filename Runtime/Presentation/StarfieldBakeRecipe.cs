@@ -264,9 +264,11 @@ namespace PixelEngine.Presentation
                 stream.Range(ranges.StarWarmSaturationMin, ranges.StarWarmSaturationMax), 1f);
 
             recipe.Exposure = stream.Range(StarfieldBakeRules.ExposureMin, StarfieldBakeRules.ExposureMax);
-            recipe.PaletteBands = stream.Range(0f, 1f) < StarfieldBakeRules.PaletteChance
-                ? stream.IntRange(StarfieldBakeRules.PaletteBandsMin, StarfieldBakeRules.PaletteBandsMax)
-                : 0;
+            // The posterize draw left: a posterize count merged the sky's fine steps into plateaus,
+            // and a gamut read of one seed counted three chunky bands while its neighbour drew none
+            // and read as a gentle field. The shader's knob stays, off by default, for a look that
+            // wants the coarse snap.
+            recipe.PaletteBands = 0;
             return recipe;
         }
 
@@ -438,8 +440,6 @@ namespace PixelEngine.Presentation
         public const float StarWarmSaturationMin = 0.25f, StarWarmSaturationMax = 0.50f;
 
         public const float ExposureMin = 0.90f, ExposureMax = 1.15f;
-        public const float PaletteChance = 0.34f;
-        public const int PaletteBandsMin = 12, PaletteBandsMax = 24;
 
         public const float NadirStarStrength = 0f;
         public const float NadirWidthScale = 1.7f;
@@ -548,7 +548,7 @@ namespace PixelEngine.Presentation
             if (!InRange(recipe.StarBands, StarBandsMin, StarBandsMax)) { return "star bands " + recipe.StarBands; }
             if (!InRange(recipe.Exposure, ExposureMin * exposureScale, ExposureMax * exposureScale)) { return "exposure " + recipe.Exposure; }
             if (nadir && recipe.PaletteBands != 0) { return "nadir posterize " + recipe.PaletteBands; }
-            if (!nadir && !InRange(recipe.PaletteBands, 0, PaletteBandsMax)) { return "posterize bands " + recipe.PaletteBands; }
+            if (recipe.PaletteBands != 0) { return "posterize bands " + recipe.PaletteBands; }
             if (!(recipe.NebulaRamp0.grayscale < recipe.NebulaRamp7.grayscale)) { return "nebula ramp order"; }
             return string.Empty;
         }
