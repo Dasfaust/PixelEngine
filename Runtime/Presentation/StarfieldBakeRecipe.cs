@@ -374,7 +374,7 @@ namespace PixelEngine.Presentation
 
         // The sky follows the nebula family: the ramp's edge color darkened by these scales into the
         // deep-space pair, so the band sits on a sky of its own hue.
-        public const float SkyTopScale = 0.16f, SkyBottomScale = 0.07f;
+        public const float SkyTopScale = 0.26f, SkyBottomScale = 0.13f;
 
         public const int GradientBandsMin = 8, GradientBandsMax = 18;
 
