@@ -427,6 +427,14 @@ namespace PixelEngine.Tests
             Assert.AreEqual(first.CavityCore, second.CavityCore);
             Assert.AreEqual(first.CavityRim, second.CavityRim);
             Assert.AreEqual(first.CavityRimColor, second.CavityRimColor);
+            Assert.AreEqual(first.SecondaryTint, second.SecondaryTint);
+            Assert.AreEqual(first.SecondaryCloud, second.SecondaryCloud);
+            Assert.AreEqual(first.ClusterCount, second.ClusterCount);
+            Assert.AreEqual(first.ClusterBoost, second.ClusterBoost);
+            Assert.AreEqual(first.HeroCount, second.HeroCount);
+            Assert.AreEqual(first.GalaxyCount, second.GalaxyCount);
+            Assert.AreEqual(first.GalaxyCore, second.GalaxyCore);
+            Assert.AreEqual(first.GalaxyHalo, second.GalaxyHalo);
             Assert.AreEqual(first.StarStrength, second.StarStrength);
             Assert.AreEqual(first.StarDensity, second.StarDensity);
             Assert.AreEqual(first.StarSizePixels, second.StarSizePixels);
