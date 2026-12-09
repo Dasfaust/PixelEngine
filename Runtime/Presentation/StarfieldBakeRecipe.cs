@@ -188,7 +188,7 @@ namespace PixelEngine.Presentation
             recipe.NebulaContrast *= StarfieldBakeRules.NadirContrastScale;
             recipe.NebulaWarpPixels *= StarfieldBakeRules.NadirWarpScale;
             recipe.NebulaScale *= StarfieldBakeRules.NadirScaleScale;
-            recipe.GradientBands = math.max(StarfieldBakeRules.GradientBandsMin,
+            recipe.GradientBands = math.max(StarfieldBakeRules.NadirGradientFloor,
                 recipe.GradientBands / StarfieldBakeRules.NadirGradientDivisor);
             recipe.DeepTop = StarfieldBakeRules.Scaled(recipe.DeepTop, StarfieldBakeRules.NadirDeepScale);
             recipe.DeepBottom = StarfieldBakeRules.Scaled(recipe.DeepBottom, StarfieldBakeRules.NadirDeepScale);
@@ -209,8 +209,6 @@ namespace PixelEngine.Presentation
                 Seed = StarfieldBakeRules.ClampSeed(seed),
                 CellHeight = height
             };
-
-            recipe.GradientBands = stream.IntRange(StarfieldBakeRules.GradientBandsMin, StarfieldBakeRules.GradientBandsMax);
 
             recipe.NebulaAngleDegrees = stream.Range(StarfieldBakeRules.NebulaAngleMin, StarfieldBakeRules.NebulaAngleMax);
             recipe.NebulaWaveAmplitudePixels = stream.Range(StarfieldBakeRules.NebulaWaveAmplitudeFractionMin,
@@ -243,11 +241,15 @@ namespace PixelEngine.Presentation
             recipe.NebulaRamp7 = ramp[7];
             recipe.DustTint = StarfieldBakeRules.DustTints[stream.IntRange(0, StarfieldBakeRules.DustTintCount - 1)];
 
-            // The sky follows the family: the ramp's edge color darkened into a deep-space pair, so
-            // the band sits on a sky of its own hue instead of one that contrasts it. A picture read
-            // called a crimson band on an indigo sky very contrast-y.
-            recipe.DeepTop = StarfieldBakeRules.Scaled(recipe.NebulaRamp0, StarfieldBakeRules.SkyTopScale);
-            recipe.DeepBottom = StarfieldBakeRules.Scaled(recipe.NebulaRamp0, StarfieldBakeRules.SkyBottomScale);
+            // The sky follows the family along a swatch ladder: the chain of adjacent dark ENDESGA
+            // entries the family owns, brightest stop to darkest, and the band count equals the
+            // chain's length. A lerp between two scaled colors crossed only a few swatches, and the
+            // viewport's nearest-swatch snap collapsed those crossings into a few chunky plateaus;
+            // a picture read of one seed counted three.
+            var ladder = StarfieldBakeRules.SkyLadders[family];
+            recipe.GradientBands = ladder.Length;
+            recipe.DeepTop = ladder[0];
+            recipe.DeepBottom = ladder[ladder.Length - 1];
 
             recipe.LaneScale = stream.Range(StarfieldBakeRules.LaneScaleMin, StarfieldBakeRules.LaneScaleMax);
             recipe.LaneDepth = stream.Range(StarfieldBakeRules.LaneDepthMin, StarfieldBakeRules.LaneDepthMax);
@@ -374,14 +376,21 @@ namespace PixelEngine.Presentation
 
         // The sky follows the nebula family: the ramp's edge color darkened by these scales into the
         // deep-space pair, so the band sits on a sky of its own hue.
-        // The span is wide enough that the gradient line crosses several palette swatches even on a
-        // dark family: the viewport's nearest-swatch snap collapses steps that sit close together,
-        // and a narrow span left the dark families with a handful of visible bands.
-        public const float SkyTopScale = 0.34f, SkyBottomScale = 0.10f;
+        // The sky follows the nebula family along a swatch ladder: the chain of adjacent dark
+        // ENDESGA entries the family owns, brightest stop to darkest. The gradient runs between the
+        // chain's ends and its band count equals the chain's length, so the visible band count is a
+        // family constant and the steps stay gentle.
+        public static readonly Color[][] SkyLadders = new Color[][]
+        {
+            new Color[] { Hex(0x424c6e), Hex(0x2a2f4e), Hex(0x1a1932), Hex(0x1c121c), Hex(0x0e071b) },
+            new Color[] { Hex(0x424c6e), Hex(0x2a2f4e), Hex(0x00396d), Hex(0x1a1932), Hex(0x03193f), Hex(0x0e071b) },
+            new Color[] { Hex(0x00396d), Hex(0x1a1932), Hex(0x03193f), Hex(0x1c121c), Hex(0x0e071b) },
+            new Color[] { Hex(0x571c27), Hex(0x391f21), Hex(0x1a1932), Hex(0x1c121c), Hex(0x0e071b) },
+        };
 
-        // The band count draws inside a tight range: a person gamut counted five bands on one seed
-        // and twenty on another, and the spread read as a discrepancy rather than as variation.
-        public const int GradientBandsMin = 12, GradientBandsMax = 16;
+        public const int NadirGradientFloor = 4;
+
+        public const int GradientBandsMin = 4, GradientBandsMax = 16;
 
         // The phase of the spine wave, in degrees: a full turn, so the wave's sway reads at every
         // position around the strip.
