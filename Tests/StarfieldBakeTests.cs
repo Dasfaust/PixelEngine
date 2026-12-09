@@ -438,6 +438,8 @@ namespace PixelEngine.Tests
             Assert.AreEqual(first.StarEdgeDark, second.StarEdgeDark);
             Assert.AreEqual(first.HeroFraction, second.HeroFraction);
             Assert.AreEqual(first.GalaxyCount, second.GalaxyCount);
+            Assert.AreEqual(first.GalaxyCoreB, second.GalaxyCoreB);
+            Assert.AreEqual(first.GalaxyHaloB, second.GalaxyHaloB);
             Assert.AreEqual(first.GalaxyCore, second.GalaxyCore);
             Assert.AreEqual(first.GalaxyHalo, second.GalaxyHalo);
             Assert.AreEqual(first.StarStrength, second.StarStrength);

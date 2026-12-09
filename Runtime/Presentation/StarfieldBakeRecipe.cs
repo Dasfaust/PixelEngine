@@ -119,6 +119,8 @@ namespace PixelEngine.Presentation
         public int GalaxyCount;
         public Color GalaxyCore;
         public Color GalaxyHalo;
+        public Color GalaxyCoreB;
+        public Color GalaxyHaloB;
 
         /// <summary>The star pixel scheme: a single pixel, a three by three cross, and a five by
         /// five cross with a three by three square, each band fading to a darker color toward the
@@ -183,6 +185,8 @@ namespace PixelEngine.Presentation
         static readonly int GalaxyCountId = Shader.PropertyToID("_GalaxyCount");
         static readonly int GalaxyCoreId = Shader.PropertyToID("_GalaxyCore");
         static readonly int GalaxyHaloId = Shader.PropertyToID("_GalaxyHalo");
+        static readonly int GalaxyCoreBId = Shader.PropertyToID("_GalaxyCoreB");
+        static readonly int GalaxyHaloBId = Shader.PropertyToID("_GalaxyHaloB");
         static readonly int StarStrengthId = Shader.PropertyToID("_StarStrength");
         static readonly int StarDensityId = Shader.PropertyToID("_StarDensity");
 
@@ -320,6 +324,8 @@ namespace PixelEngine.Presentation
             recipe.GalaxyCount = stream.IntRange(StarfieldBakeRules.GalaxyCountMin, StarfieldBakeRules.GalaxyCountMax);
             recipe.GalaxyCore = StarfieldBakeRules.GalaxyCores[stream.IntRange(0, StarfieldBakeRules.GalaxyCoreCount - 1)];
             recipe.GalaxyHalo = StarfieldBakeRules.GalaxyHalos[stream.IntRange(0, StarfieldBakeRules.GalaxyHaloCount - 1)];
+            recipe.GalaxyCoreB = StarfieldBakeRules.GalaxyCores[stream.IntRange(0, StarfieldBakeRules.GalaxyCoreCount - 1)];
+            recipe.GalaxyHaloB = StarfieldBakeRules.GalaxyHalos[stream.IntRange(0, StarfieldBakeRules.GalaxyHaloCount - 1)];
 
             recipe.StarDensity = stream.Range(StarfieldBakeRules.StarDensityMin, StarfieldBakeRules.StarDensityMax);
             recipe.StarEdgeDark = stream.Range(StarfieldBakeRules.StarEdgeDarkMin, StarfieldBakeRules.StarEdgeDarkMax);
@@ -396,6 +402,8 @@ namespace PixelEngine.Presentation
             material.SetFloat(GalaxyCountId, GalaxyCount);
             material.SetColor(GalaxyCoreId, GalaxyCore);
             material.SetColor(GalaxyHaloId, GalaxyHalo);
+            material.SetColor(GalaxyCoreBId, GalaxyCoreB);
+            material.SetColor(GalaxyHaloBId, GalaxyHaloB);
             material.SetFloat(StarStrengthId, StarStrength);
             material.SetFloat(StarDensityId, StarDensity);
 
@@ -544,11 +552,17 @@ namespace PixelEngine.Presentation
         public const float StarSizeMixMin = 0f, StarSizeMixMax = 2f;
         public const float StarEdgeDarkMin = 0.15f, StarEdgeDarkMax = 0.40f;
         public const float HeroFractionMin = 0.15f, HeroFractionMax = 0.35f;
-        public const int GalaxyCountMin = 4, GalaxyCountMax = 6;
-        public const int GalaxyCoreCount = 2;
-        public static readonly Color[] GalaxyCores = new Color[] { Hex(0xf9e6cf), Hex(0xc7cfdd) };
-        public const int GalaxyHaloCount = 2;
-        public static readonly Color[] GalaxyHalos = new Color[] { Hex(0x657392), Hex(0x424c6e) };
+        public const int GalaxyCountMin = 10, GalaxyCountMax = 16;
+        public const int GalaxyCoreCount = 4;
+        public static readonly Color[] GalaxyCores = new Color[]
+        {
+            Hex(0xf9e6cf), Hex(0xc7cfdd), Hex(0x94fdff), Hex(0xf6ca9f),
+        };
+        public const int GalaxyHaloCount = 4;
+        public static readonly Color[] GalaxyHalos = new Color[]
+        {
+            Hex(0x0069aa), Hex(0x0098dc), Hex(0x93388f), Hex(0xe07438),
+        };
 
         public const float StarDensityMin = 0.55f, StarDensityMax = 0.90f;
 
@@ -731,7 +745,7 @@ namespace PixelEngine.Presentation
         public const float StarSizeMixMin = 0f, StarSizeMixMax = 2f;
         public const float StarEdgeDarkMin = 0f, StarEdgeDarkMax = 1f;
         public const float HeroFractionMin = 0f, HeroFractionMax = 1f;
-        public const float GalaxyCountMin = 0f, GalaxyCountMax = 6f;
+        public const float GalaxyCountMin = 0f, GalaxyCountMax = 18f;
         public const float NebulaWaveAmplitudeMin = 0f, NebulaWaveAmplitudeMax = 240f;
         public const float NebulaWaveSecondAmplitudeMin = 0f, NebulaWaveSecondAmplitudeMax = 120f;
         public const float NebulaFloorMin = 0f, NebulaFloorMax = 0.9f;
