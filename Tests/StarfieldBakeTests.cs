@@ -416,8 +416,6 @@ namespace PixelEngine.Tests
             Assert.AreEqual(first.NebulaContrast, second.NebulaContrast);
             Assert.AreEqual(first.NebulaBands, second.NebulaBands);
             Assert.AreEqual(first.NebulaCover, second.NebulaCover);
-            Assert.AreEqual(first.GlowWidthBands, second.GlowWidthBands);
-            Assert.AreEqual(first.GlowCover, second.GlowCover);
             Assert.AreEqual(first.NebulaRamp0, second.NebulaRamp0);
             Assert.AreEqual(first.NebulaRamp7, second.NebulaRamp7);
             Assert.AreEqual(first.DustTint, second.DustTint);

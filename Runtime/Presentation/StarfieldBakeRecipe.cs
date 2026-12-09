@@ -75,8 +75,6 @@ namespace PixelEngine.Presentation
         public float NebulaContrast;
         public int NebulaBands;
         public float NebulaCover;
-        public float GlowWidthBands;
-        public float GlowCover;
         /// <summary>The eight stops the nebula color walks, dense edge to bright core. The seed
         /// picks one family from the rules table, and every stop is an ENDESGA-64 entry, so the
         /// band flows inside one palette family.</summary>
@@ -124,8 +122,6 @@ namespace PixelEngine.Presentation
         static readonly int NebulaContrastId = Shader.PropertyToID("_NebulaContrast");
         static readonly int NebulaBandsId = Shader.PropertyToID("_NebulaBands");
         static readonly int NebulaCoverId = Shader.PropertyToID("_NebulaCover");
-        static readonly int GlowWidthId = Shader.PropertyToID("_GlowWidth");
-        static readonly int GlowCoverId = Shader.PropertyToID("_GlowCover");
         static readonly int NebulaRamp0Id = Shader.PropertyToID("_NebulaRamp0");
         static readonly int NebulaRamp1Id = Shader.PropertyToID("_NebulaRamp1");
         static readonly int NebulaRamp2Id = Shader.PropertyToID("_NebulaRamp2");
@@ -188,8 +184,6 @@ namespace PixelEngine.Presentation
 
             recipe.StarStrength = StarfieldBakeRules.NadirStarStrength;
             recipe.NebulaWidthPixels *= StarfieldBakeRules.NadirWidthScale;
-            recipe.GlowWidthBands *= StarfieldBakeRules.NadirGlowWidthScale;
-            recipe.GlowCover *= StarfieldBakeRules.NadirGlowCoverScale;
             recipe.NebulaCover *= StarfieldBakeRules.NadirCoverScale;
             recipe.NebulaContrast *= StarfieldBakeRules.NadirContrastScale;
             recipe.NebulaWarpPixels *= StarfieldBakeRules.NadirWarpScale;
@@ -242,8 +236,6 @@ namespace PixelEngine.Presentation
             recipe.NebulaContrast = stream.Range(StarfieldBakeRules.NebulaContrastMin, StarfieldBakeRules.NebulaContrastMax);
             recipe.NebulaBands = stream.IntRange(StarfieldBakeRules.NebulaBandsMin, StarfieldBakeRules.NebulaBandsMax);
             recipe.NebulaCover = stream.Range(StarfieldBakeRules.NebulaCoverMin, StarfieldBakeRules.NebulaCoverMax);
-            recipe.GlowWidthBands = stream.Range(StarfieldBakeRules.GlowWidthMin, StarfieldBakeRules.GlowWidthMax);
-            recipe.GlowCover = stream.Range(StarfieldBakeRules.GlowCoverMin, StarfieldBakeRules.GlowCoverMax);
 
             int family = stream.IntRange(0, StarfieldBakeRules.NebulaFamilyCount - 1);
             var ramp = StarfieldBakeRules.NebulaFamilies[family];
@@ -304,8 +296,6 @@ namespace PixelEngine.Presentation
             material.SetFloat(NebulaContrastId, NebulaContrast);
             material.SetFloat(NebulaBandsId, NebulaBands);
             material.SetFloat(NebulaCoverId, NebulaCover);
-            material.SetFloat(GlowWidthId, GlowWidthBands);
-            material.SetFloat(GlowCoverId, GlowCover);
             material.SetColor(NebulaRamp0Id, NebulaRamp0);
             material.SetColor(NebulaRamp1Id, NebulaRamp1);
             material.SetColor(NebulaRamp2Id, NebulaRamp2);
@@ -421,19 +411,19 @@ namespace PixelEngine.Presentation
         public const float NebulaContrastMin = 1.8f, NebulaContrastMax = 3.4f;
         public const int NebulaBandsMin = 4, NebulaBandsMax = 8;
         public const float NebulaCoverMin = 0.55f, NebulaCoverMax = 0.90f;
-        public const float GlowWidthMin = 2.0f, GlowWidthMax = 4.5f;
-        public const float GlowCoverMin = 0.25f, GlowCoverMax = 0.55f;
 
         // The nebula color walks a ramp of palette stops. The seed picks one family, and every
         // stop is an ENDESGA-64 entry, so the band flows inside one palette family instead of
-        // drawing a hue of its own. The families run dense edge to bright core.
+        // drawing a hue of its own. The families run dense edge to bright core, and stop 0 is a
+        // deep but visible tone: a near-black stop 0 reads as thin outlines on a dark sky rather
+        // than as a band, which a picture read of one seed called out.
         public const int NebulaFamilyCount = 4;
         public static readonly Color[][] NebulaFamilies = new Color[][]
         {
             new Color[] { Hex(0x3b1443), Hex(0x622461), Hex(0x93388f), Hex(0xca52c9), Hex(0xf389f5), Hex(0xfdd2ed), Hex(0xc7cfdd), Hex(0x94fdff) },
-            new Color[] { Hex(0x03193f), Hex(0x00396d), Hex(0x0069aa), Hex(0x0098dc), Hex(0x00cdf9), Hex(0x94fdff), Hex(0xf6ca9f), Hex(0xffc825) },
-            new Color[] { Hex(0x03193f), Hex(0x0069aa), Hex(0x0098dc), Hex(0x94fdff), Hex(0xc7cfdd), Hex(0xf9e6cf), Hex(0xedab50), Hex(0xe07438) },
-            new Color[] { Hex(0x1c121c), Hex(0x3b1443), Hex(0x622461), Hex(0x93388f), Hex(0xc85086), Hex(0xea323c), Hex(0xf5555d), Hex(0xf68187) },
+            new Color[] { Hex(0x00396d), Hex(0x0069aa), Hex(0x0098dc), Hex(0x00cdf9), Hex(0x94fdff), Hex(0xc7cfdd), Hex(0xf6ca9f), Hex(0xffc825) },
+            new Color[] { Hex(0x0069aa), Hex(0x0098dc), Hex(0x94fdff), Hex(0xc7cfdd), Hex(0xf9e6cf), Hex(0xedab50), Hex(0xe07438), Hex(0xbf6f4a) },
+            new Color[] { Hex(0x571c27), Hex(0x891e2b), Hex(0xc42430), Hex(0xea323c), Hex(0xf5555d), Hex(0xf68187), Hex(0xf6ca9f), Hex(0xf9e6cf) },
         };
 
         // The warm umber silhouettes the dust lanes tint toward.
@@ -467,8 +457,6 @@ namespace PixelEngine.Presentation
 
         public const float NadirStarStrength = 0f;
         public const float NadirWidthScale = 1.7f;
-        public const float NadirGlowWidthScale = 1.6f;
-        public const float NadirGlowCoverScale = 0.9f;
         public const float NadirCoverScale = 0.8f;
         public const float NadirContrastScale = 0.45f;
         public const float NadirWarpScale = 1.3f;
@@ -509,7 +497,6 @@ namespace PixelEngine.Presentation
                 && InRange(recipe.NebulaContrast, StarfieldBakeShaderRanges.NebulaContrastMin, StarfieldBakeShaderRanges.NebulaContrastMax)
                 && InRange(recipe.NebulaBands, StarfieldBakeShaderRanges.NebulaBandsMin, StarfieldBakeShaderRanges.NebulaBandsMax)
                 && InRange(recipe.NebulaCover, StarfieldBakeShaderRanges.NebulaCoverMin, StarfieldBakeShaderRanges.NebulaCoverMax)
-                && InRange(recipe.GlowCover, StarfieldBakeShaderRanges.GlowCoverMin, StarfieldBakeShaderRanges.GlowCoverMax)
                 && InRange(recipe.LaneDepth, StarfieldBakeShaderRanges.LaneDepthMin, StarfieldBakeShaderRanges.LaneDepthMax)
                 && InRange(recipe.StarStrength, StarfieldBakeShaderRanges.StarStrengthMin, StarfieldBakeShaderRanges.StarStrengthMax)
                 && InRange(recipe.StarDensity, StarfieldBakeShaderRanges.StarDensityMin, StarfieldBakeShaderRanges.StarDensityMax)
@@ -541,8 +528,6 @@ namespace PixelEngine.Presentation
         {
             bool nadir = recipe.StarStrength == NadirStarStrength;
             float widthScale = nadir ? NadirWidthScale : 1f;
-            float glowWidthScale = nadir ? NadirGlowWidthScale : 1f;
-            float glowCoverScale = nadir ? NadirGlowCoverScale : 1f;
             float coverScale = nadir ? NadirCoverScale : 1f;
             float contrastScale = nadir ? NadirContrastScale : 1f;
             float warpScale = nadir ? NadirWarpScale : 1f;
@@ -566,8 +551,6 @@ namespace PixelEngine.Presentation
             if (!InRange(recipe.NebulaContrast, NebulaContrastMin * contrastScale, NebulaContrastMax * contrastScale)) { return "nebula contrast " + recipe.NebulaContrast; }
             if (!InRange(recipe.NebulaBands, NebulaBandsMin, NebulaBandsMax)) { return "nebula bands " + recipe.NebulaBands; }
             if (!InRange(recipe.NebulaCover, NebulaCoverMin * coverScale, NebulaCoverMax * coverScale)) { return "nebula cover " + recipe.NebulaCover; }
-            if (!InRange(recipe.GlowWidthBands, GlowWidthMin * glowWidthScale, GlowWidthMax * glowWidthScale)) { return "glow width " + recipe.GlowWidthBands; }
-            if (!InRange(recipe.GlowCover, GlowCoverMin * glowCoverScale, GlowCoverMax * glowCoverScale)) { return "glow cover " + recipe.GlowCover; }
             if (!InRange(recipe.NebulaWidthPixels, NebulaWidthFractionMin * recipe.CellHeight * widthScale, NebulaWidthFractionMax * recipe.CellHeight * widthScale)) { return "nebula width " + recipe.NebulaWidthPixels; }
             if (!InRange(recipe.NebulaOffsetPixels, NebulaOffsetFractionMin * recipe.CellHeight, NebulaOffsetFractionMax * recipe.CellHeight)) { return "nebula offset " + recipe.NebulaOffsetPixels; }
             if (!InRange(recipe.LaneScale, LaneScaleMin, LaneScaleMax)) { return "lane scale " + recipe.LaneScale; }
@@ -616,7 +599,6 @@ namespace PixelEngine.Presentation
         public const float NebulaContrastMin = 0.5f, NebulaContrastMax = 6f;
         public const float NebulaBandsMin = 2f, NebulaBandsMax = 32f;
         public const float NebulaCoverMin = 0f, NebulaCoverMax = 1f;
-        public const float GlowCoverMin = 0f, GlowCoverMax = 1f;
         public const float LaneDepthMin = 0f, LaneDepthMax = 1f;
         public const float StarStrengthMin = 0f, StarStrengthMax = 1f;
         public const float StarDensityMin = 0f, StarDensityMax = 1f;
