@@ -93,6 +93,16 @@ namespace PixelEngine.Presentation
         public float LaneScale;
         public float LaneDepth;
 
+        /// <summary>The ionization cavities carved into the band: how many pockets the seed places,
+        /// the radius as a fraction of the cell height, the wall wobble, the core fill weight, the
+        /// rim weight, and the warm ionization color the rim steps in.</summary>
+        public int CavityCount;
+        public float CavityRadius;
+        public float CavityWobble;
+        public float CavityCore;
+        public float CavityRim;
+        public Color CavityRimColor;
+
         public float StarStrength;
         public float StarDensity;
         public float StarSizePixels;
@@ -133,6 +143,12 @@ namespace PixelEngine.Presentation
         static readonly int DustTintId = Shader.PropertyToID("_DustTint");
         static readonly int LaneScaleId = Shader.PropertyToID("_LaneScale");
         static readonly int LaneDepthId = Shader.PropertyToID("_LaneDepth");
+        static readonly int CavityCountId = Shader.PropertyToID("_CavityCount");
+        static readonly int CavityRadiusId = Shader.PropertyToID("_CavityRadius");
+        static readonly int CavityWobbleId = Shader.PropertyToID("_CavityWobble");
+        static readonly int CavityCoreId = Shader.PropertyToID("_CavityCore");
+        static readonly int CavityRimId = Shader.PropertyToID("_CavityRim");
+        static readonly int CavityRimColorId = Shader.PropertyToID("_CavityRimColor");
         static readonly int StarStrengthId = Shader.PropertyToID("_StarStrength");
         static readonly int StarDensityId = Shader.PropertyToID("_StarDensity");
         static readonly int StarSizeId = Shader.PropertyToID("_StarSize");
@@ -251,6 +267,12 @@ namespace PixelEngine.Presentation
 
             recipe.LaneScale = stream.Range(StarfieldBakeRules.LaneScaleMin, StarfieldBakeRules.LaneScaleMax);
             recipe.LaneDepth = stream.Range(StarfieldBakeRules.LaneDepthMin, StarfieldBakeRules.LaneDepthMax);
+            recipe.CavityCount = stream.IntRange(StarfieldBakeRules.CavityCountMin, StarfieldBakeRules.CavityCountMax);
+            recipe.CavityRadius = stream.Range(StarfieldBakeRules.CavityRadiusMin, StarfieldBakeRules.CavityRadiusMax);
+            recipe.CavityWobble = stream.Range(StarfieldBakeRules.CavityWobbleMin, StarfieldBakeRules.CavityWobbleMax);
+            recipe.CavityCore = stream.Range(StarfieldBakeRules.CavityCoreMin, StarfieldBakeRules.CavityCoreMax);
+            recipe.CavityRim = stream.Range(StarfieldBakeRules.CavityRimMin, StarfieldBakeRules.CavityRimMax);
+            recipe.CavityRimColor = StarfieldBakeRules.CavityRimColors[stream.IntRange(0, StarfieldBakeRules.CavityRimColorCount - 1)];
 
             recipe.StarDensity = stream.Range(StarfieldBakeRules.StarDensityMin, StarfieldBakeRules.StarDensityMax);
             recipe.StarSizePixels = stream.Range(StarfieldBakeRules.StarSizeMin, StarfieldBakeRules.StarSizeMax);
@@ -309,6 +331,12 @@ namespace PixelEngine.Presentation
             material.SetColor(DustTintId, DustTint);
             material.SetFloat(LaneScaleId, LaneScale);
             material.SetFloat(LaneDepthId, LaneDepth);
+            material.SetFloat(CavityCountId, CavityCount);
+            material.SetFloat(CavityRadiusId, CavityRadius);
+            material.SetFloat(CavityWobbleId, CavityWobble);
+            material.SetFloat(CavityCoreId, CavityCore);
+            material.SetFloat(CavityRimId, CavityRim);
+            material.SetColor(CavityRimColorId, CavityRimColor);
             material.SetFloat(StarStrengthId, StarStrength);
             material.SetFloat(StarDensityId, StarDensity);
             material.SetFloat(StarSizeId, StarSizePixels);
@@ -430,6 +458,19 @@ namespace PixelEngine.Presentation
         public const float LaneScaleMin = 0.035f, LaneScaleMax = 0.07f;
         public const float LaneDepthMin = 0.35f, LaneDepthMax = 0.75f;
 
+        // The ionization cavities: one to three pockets per strip, and the warm ionization colors
+        // the rim steps in, drawn from the plan's warm ramp entries.
+        public const int CavityCountMin = 1, CavityCountMax = 3;
+        public const float CavityRadiusMin = 0.16f, CavityRadiusMax = 0.30f;
+        public const float CavityWobbleMin = 0.35f, CavityWobbleMax = 0.65f;
+        public const float CavityCoreMin = 0.50f, CavityCoreMax = 0.80f;
+        public const float CavityRimMin = 0.60f, CavityRimMax = 0.90f;
+        public const int CavityRimColorCount = 4;
+        public static readonly Color[] CavityRimColors = new Color[]
+        {
+            Hex(0x891e2b), Hex(0xe07438), Hex(0xe69c69), Hex(0xc85086),
+        };
+
         public const float StarDensityMin = 0.55f, StarDensityMax = 0.90f;
         public const float StarSizeMin = 0.50f, StarSizeMax = 0.80f;
         public const float StarSizeSpreadMin = 1.6f, StarSizeSpreadMax = 3.0f;
@@ -479,6 +520,11 @@ namespace PixelEngine.Presentation
                 && InRange(recipe.NebulaWaveSecondAmplitudePixels, StarfieldBakeShaderRanges.NebulaWaveSecondAmplitudeMin, StarfieldBakeShaderRanges.NebulaWaveSecondAmplitudeMax)
                 && InRange(recipe.NebulaRidgeMix, StarfieldBakeShaderRanges.NebulaRidgeMixShaderMin, StarfieldBakeShaderRanges.NebulaRidgeMixShaderMax)
                 && InRange(recipe.NebulaDustScale, StarfieldBakeShaderRanges.NebulaDustScaleShaderMin, StarfieldBakeShaderRanges.NebulaDustScaleShaderMax)
+                && InRange(recipe.CavityCount, StarfieldBakeShaderRanges.CavityCountMin, StarfieldBakeShaderRanges.CavityCountMax)
+                && InRange(recipe.CavityRadius, StarfieldBakeShaderRanges.CavityRadiusMin, StarfieldBakeShaderRanges.CavityRadiusMax)
+                && InRange(recipe.CavityWobble, StarfieldBakeShaderRanges.CavityWobbleMin, StarfieldBakeShaderRanges.CavityWobbleMax)
+                && InRange(recipe.CavityCore, StarfieldBakeShaderRanges.CavityCoreMin, StarfieldBakeShaderRanges.CavityCoreMax)
+                && InRange(recipe.CavityRim, StarfieldBakeShaderRanges.CavityRimMin, StarfieldBakeShaderRanges.CavityRimMax)
                 && InRange(recipe.NebulaFloor, StarfieldBakeShaderRanges.NebulaFloorMin, StarfieldBakeShaderRanges.NebulaFloorMax)
                 && InRange(recipe.NebulaContrast, StarfieldBakeShaderRanges.NebulaContrastMin, StarfieldBakeShaderRanges.NebulaContrastMax)
                 && InRange(recipe.NebulaBands, StarfieldBakeShaderRanges.NebulaBandsMin, StarfieldBakeShaderRanges.NebulaBandsMax)
@@ -541,6 +587,11 @@ namespace PixelEngine.Presentation
             if (!InRange(recipe.NebulaOffsetPixels, NebulaOffsetFractionMin * recipe.CellHeight, NebulaOffsetFractionMax * recipe.CellHeight)) { return "nebula offset " + recipe.NebulaOffsetPixels; }
             if (!InRange(recipe.LaneScale, LaneScaleMin, LaneScaleMax)) { return "lane scale " + recipe.LaneScale; }
             if (!InRange(recipe.LaneDepth, LaneDepthMin, LaneDepthMax)) { return "lane depth " + recipe.LaneDepth; }
+            if (!InRange(recipe.CavityCount, CavityCountMin, CavityCountMax)) { return "cavity count " + recipe.CavityCount; }
+            if (!InRange(recipe.CavityRadius, CavityRadiusMin, CavityRadiusMax)) { return "cavity radius " + recipe.CavityRadius; }
+            if (!InRange(recipe.CavityWobble, CavityWobbleMin, CavityWobbleMax)) { return "cavity wobble " + recipe.CavityWobble; }
+            if (!InRange(recipe.CavityCore, CavityCoreMin, CavityCoreMax)) { return "cavity core " + recipe.CavityCore; }
+            if (!InRange(recipe.CavityRim, CavityRimMin, CavityRimMax)) { return "cavity rim " + recipe.CavityRim; }
             if (!InRange(recipe.StarStrength, NadirStarStrength, 1f)) { return "star strength " + recipe.StarStrength; }
             if (!InRange(recipe.StarDensity, StarDensityMin, StarDensityMax)) { return "star density " + recipe.StarDensity; }
             if (!InRange(recipe.StarSizePixels, StarSizeMin, StarSizeMax)) { return "star size " + recipe.StarSizePixels; }
@@ -579,6 +630,11 @@ namespace PixelEngine.Presentation
         public const float NebulaAngleMin = 0f, NebulaAngleMax = 360f;
         public const float NebulaRidgeMixShaderMin = 0f, NebulaRidgeMixShaderMax = 1f;
         public const float NebulaDustScaleShaderMin = 0.2f, NebulaDustScaleShaderMax = 1.5f;
+        public const float CavityCountMin = 0f, CavityCountMax = 3f;
+        public const float CavityRadiusMin = 0.08f, CavityRadiusMax = 0.4f;
+        public const float CavityWobbleMin = 0f, CavityWobbleMax = 1f;
+        public const float CavityCoreMin = 0f, CavityCoreMax = 1f;
+        public const float CavityRimMin = 0f, CavityRimMax = 1f;
         public const float NebulaWaveAmplitudeMin = 0f, NebulaWaveAmplitudeMax = 240f;
         public const float NebulaWaveSecondAmplitudeMin = 0f, NebulaWaveSecondAmplitudeMax = 120f;
         public const float NebulaFloorMin = 0f, NebulaFloorMax = 0.9f;
