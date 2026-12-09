@@ -416,7 +416,7 @@ namespace PixelEngine.Presentation
 
         // The warm umber silhouettes the dust lanes tint toward.
         public const int DustTintCount = 3;
-        public static readonly Color[] DustTints = new Color[] { Hex(0x1c121c), Hex(0x391f21), Hex(0x5d2c28) };
+        public static readonly Color[] DustTints = new Color[] { Hex(0x391f21), Hex(0x5d2c28), Hex(0x8a4836) };
 
         static Color Hex(uint rgb)
         {
