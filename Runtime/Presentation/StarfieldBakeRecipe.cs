@@ -106,8 +106,9 @@ namespace PixelEngine.Presentation
         /// <summary>The BG11c cosmic features: the secondary emission veil that covers the whole
         /// strip like a dust layer — three seed tints the veil's hue drifts between, the veil weight,
         /// and how thin the veil runs inside the nebula band — plus one or two open star cluster
-        /// pockets that boost the star layers, a count of hero beacon stars with cross flares, and a
-        /// count of distant pixel galaxies with cores and halos drawn from the plan's lists.</summary>
+        /// pockets that boost the star layers, and a count of distant pixel galaxies with cores and
+        /// halos drawn from the plan's lists. The hero stars with pointy bits ride the star field's
+        /// own fraction, not a separate count.</summary>
         public Color SecondaryTint;
         public Color SecondaryTintB;
         public Color SecondaryTintC;
@@ -115,16 +116,18 @@ namespace PixelEngine.Presentation
         public float SecondaryBandThin;
         public int ClusterCount;
         public float ClusterBoost;
-        public int HeroCount;
         public int GalaxyCount;
         public Color GalaxyCore;
         public Color GalaxyHalo;
 
+        /// <summary>The star pixel scheme: sizes step in odd pixels, one three five and so on, each
+        /// band of a block fades to a darker color, and a fraction of the field carries the hero
+        /// pointy bits rolled per star so they spread instead of clustering.</summary>
         public float StarStrength;
         public float StarDensity;
-        public float StarSizePixels;
-        public float StarSizeSpread;
-        public int StarBands;
+        public int StarSizeSteps;
+        public float StarEdgeDark;
+        public float HeroFraction;
         public Color StarCool;
         public Color StarWarm;
 
@@ -173,15 +176,15 @@ namespace PixelEngine.Presentation
         static readonly int SecondaryBandThinId = Shader.PropertyToID("_SecondaryBandThin");
         static readonly int ClusterCountId = Shader.PropertyToID("_ClusterCount");
         static readonly int ClusterBoostId = Shader.PropertyToID("_ClusterBoost");
-        static readonly int HeroCountId = Shader.PropertyToID("_HeroCount");
+        static readonly int StarSizeStepsId = Shader.PropertyToID("_StarSizeSteps");
+        static readonly int StarEdgeDarkId = Shader.PropertyToID("_StarEdgeDark");
+        static readonly int HeroFractionId = Shader.PropertyToID("_HeroFraction");
         static readonly int GalaxyCountId = Shader.PropertyToID("_GalaxyCount");
         static readonly int GalaxyCoreId = Shader.PropertyToID("_GalaxyCore");
         static readonly int GalaxyHaloId = Shader.PropertyToID("_GalaxyHalo");
         static readonly int StarStrengthId = Shader.PropertyToID("_StarStrength");
         static readonly int StarDensityId = Shader.PropertyToID("_StarDensity");
-        static readonly int StarSizeId = Shader.PropertyToID("_StarSize");
-        static readonly int StarSizeSpreadId = Shader.PropertyToID("_StarSizeSpread");
-        static readonly int StarBandsId = Shader.PropertyToID("_StarBands");
+
         static readonly int StarCoolId = Shader.PropertyToID("_StarCool");
         static readonly int StarWarmId = Shader.PropertyToID("_StarWarm");
         static readonly int ExposureId = Shader.PropertyToID("_Exposure");
@@ -311,15 +314,15 @@ namespace PixelEngine.Presentation
             recipe.SecondaryBandThin = stream.Range(StarfieldBakeRules.SecondaryBandThinMin, StarfieldBakeRules.SecondaryBandThinMax);
             recipe.ClusterCount = stream.IntRange(StarfieldBakeRules.ClusterCountMin, StarfieldBakeRules.ClusterCountMax);
             recipe.ClusterBoost = stream.Range(StarfieldBakeRules.ClusterBoostMin, StarfieldBakeRules.ClusterBoostMax);
-            recipe.HeroCount = stream.IntRange(StarfieldBakeRules.HeroCountMin, StarfieldBakeRules.HeroCountMax);
+
             recipe.GalaxyCount = stream.IntRange(StarfieldBakeRules.GalaxyCountMin, StarfieldBakeRules.GalaxyCountMax);
             recipe.GalaxyCore = StarfieldBakeRules.GalaxyCores[stream.IntRange(0, StarfieldBakeRules.GalaxyCoreCount - 1)];
             recipe.GalaxyHalo = StarfieldBakeRules.GalaxyHalos[stream.IntRange(0, StarfieldBakeRules.GalaxyHaloCount - 1)];
 
             recipe.StarDensity = stream.Range(StarfieldBakeRules.StarDensityMin, StarfieldBakeRules.StarDensityMax);
-            recipe.StarSizePixels = stream.Range(StarfieldBakeRules.StarSizeMin, StarfieldBakeRules.StarSizeMax);
-            recipe.StarSizeSpread = stream.Range(StarfieldBakeRules.StarSizeSpreadMin, StarfieldBakeRules.StarSizeSpreadMax);
-            recipe.StarBands = stream.IntRange(StarfieldBakeRules.StarBandsMin, StarfieldBakeRules.StarBandsMax);
+            recipe.StarSizeSteps = stream.IntRange(StarfieldBakeRules.StarSizeStepsMin, StarfieldBakeRules.StarSizeStepsMax);
+            recipe.StarEdgeDark = stream.Range(StarfieldBakeRules.StarEdgeDarkMin, StarfieldBakeRules.StarEdgeDarkMax);
+            recipe.HeroFraction = stream.Range(StarfieldBakeRules.HeroFractionMin, StarfieldBakeRules.HeroFractionMax);
             recipe.StarCool = Color.HSVToRGB(
                 stream.Range(ranges.StarCoolHueMin, ranges.StarCoolHueMax),
                 stream.Range(ranges.StarCoolSaturationMin, ranges.StarCoolSaturationMax), 1f);
@@ -386,15 +389,15 @@ namespace PixelEngine.Presentation
             material.SetFloat(SecondaryBandThinId, SecondaryBandThin);
             material.SetFloat(ClusterCountId, ClusterCount);
             material.SetFloat(ClusterBoostId, ClusterBoost);
-            material.SetFloat(HeroCountId, HeroCount);
+            material.SetFloat(StarSizeStepsId, StarSizeSteps);
+            material.SetFloat(StarEdgeDarkId, StarEdgeDark);
+            material.SetFloat(HeroFractionId, HeroFraction);
             material.SetFloat(GalaxyCountId, GalaxyCount);
             material.SetColor(GalaxyCoreId, GalaxyCore);
             material.SetColor(GalaxyHaloId, GalaxyHalo);
             material.SetFloat(StarStrengthId, StarStrength);
             material.SetFloat(StarDensityId, StarDensity);
-            material.SetFloat(StarSizeId, StarSizePixels);
-            material.SetFloat(StarSizeSpreadId, StarSizeSpread);
-            material.SetFloat(StarBandsId, StarBands);
+
             material.SetColor(StarCoolId, StarCool);
             material.SetColor(StarWarmId, StarWarm);
             material.SetFloat(ExposureId, Exposure);
@@ -535,7 +538,11 @@ namespace PixelEngine.Presentation
         public const float SecondaryBandThinMin = 0.60f, SecondaryBandThinMax = 0.95f;
         public const int ClusterCountMin = 3, ClusterCountMax = 6;
         public const float ClusterBoostMin = 0.60f, ClusterBoostMax = 1.20f;
-        public const int HeroCountMin = 24, HeroCountMax = 40;
+        // The star pixel scheme: sizes step in odd pixels, one three five and so on, each band of
+        // a block fades to a darker color, and a fraction of the field carries the hero pointy bits.
+        public const int StarSizeStepsMin = 2, StarSizeStepsMax = 5;
+        public const float StarEdgeDarkMin = 0.30f, StarEdgeDarkMax = 0.60f;
+        public const float HeroFractionMin = 0.15f, HeroFractionMax = 0.35f;
         public const int GalaxyCountMin = 4, GalaxyCountMax = 6;
         public const int GalaxyCoreCount = 2;
         public static readonly Color[] GalaxyCores = new Color[] { Hex(0xf9e6cf), Hex(0xc7cfdd) };
@@ -543,9 +550,7 @@ namespace PixelEngine.Presentation
         public static readonly Color[] GalaxyHalos = new Color[] { Hex(0x657392), Hex(0x424c6e) };
 
         public const float StarDensityMin = 0.55f, StarDensityMax = 0.90f;
-        public const float StarSizeMin = 0.50f, StarSizeMax = 0.80f;
-        public const float StarSizeSpreadMin = 1.6f, StarSizeSpreadMax = 3.0f;
-        public const int StarBandsMin = 4, StarBandsMax = 7;
+
         public const float StarCoolHueMin = 0.52f, StarCoolHueMax = 0.60f;
         public const float StarCoolSaturationMin = 0.35f, StarCoolSaturationMax = 0.60f;
         public const float StarWarmHueMin = 0.03f, StarWarmHueMax = 0.12f;
@@ -600,7 +605,9 @@ namespace PixelEngine.Presentation
                 && InRange(recipe.SecondaryBandThin, StarfieldBakeShaderRanges.SecondaryBandThinMin, StarfieldBakeShaderRanges.SecondaryBandThinMax)
                 && InRange(recipe.ClusterCount, StarfieldBakeShaderRanges.ClusterCountMin, StarfieldBakeShaderRanges.ClusterCountMax)
                 && InRange(recipe.ClusterBoost, StarfieldBakeShaderRanges.ClusterBoostMin, StarfieldBakeShaderRanges.ClusterBoostMax)
-                && InRange(recipe.HeroCount, StarfieldBakeShaderRanges.HeroCountMin, StarfieldBakeShaderRanges.HeroCountMax)
+                && InRange(recipe.StarSizeSteps, StarfieldBakeShaderRanges.StarSizeStepsMin, StarfieldBakeShaderRanges.StarSizeStepsMax)
+                && InRange(recipe.StarEdgeDark, StarfieldBakeShaderRanges.StarEdgeDarkMin, StarfieldBakeShaderRanges.StarEdgeDarkMax)
+                && InRange(recipe.HeroFraction, StarfieldBakeShaderRanges.HeroFractionMin, StarfieldBakeShaderRanges.HeroFractionMax)
                 && InRange(recipe.GalaxyCount, StarfieldBakeShaderRanges.GalaxyCountMin, StarfieldBakeShaderRanges.GalaxyCountMax)
                 && InRange(recipe.NebulaFloor, StarfieldBakeShaderRanges.NebulaFloorMin, StarfieldBakeShaderRanges.NebulaFloorMax)
                 && InRange(recipe.NebulaContrast, StarfieldBakeShaderRanges.NebulaContrastMin, StarfieldBakeShaderRanges.NebulaContrastMax)
@@ -609,9 +616,7 @@ namespace PixelEngine.Presentation
                 && InRange(recipe.LaneDepth, StarfieldBakeShaderRanges.LaneDepthMin, StarfieldBakeShaderRanges.LaneDepthMax)
                 && InRange(recipe.StarStrength, StarfieldBakeShaderRanges.StarStrengthMin, StarfieldBakeShaderRanges.StarStrengthMax)
                 && InRange(recipe.StarDensity, StarfieldBakeShaderRanges.StarDensityMin, StarfieldBakeShaderRanges.StarDensityMax)
-                && InRange(recipe.StarSizePixels, StarfieldBakeShaderRanges.StarSizeMin, StarfieldBakeShaderRanges.StarSizeMax)
-                && InRange(recipe.StarSizeSpread, StarfieldBakeShaderRanges.StarSizeSpreadMin, StarfieldBakeShaderRanges.StarSizeSpreadMax)
-                && InRange(recipe.StarBands, StarfieldBakeShaderRanges.StarBandsMin, StarfieldBakeShaderRanges.StarBandsMax)
+
                 && InRange(recipe.Exposure, StarfieldBakeShaderRanges.ExposureMin, StarfieldBakeShaderRanges.ExposureMax)
                 && InRange(recipe.PaletteBands, StarfieldBakeShaderRanges.PaletteBandsMin, StarfieldBakeShaderRanges.PaletteBandsMax);
         }
@@ -673,13 +678,13 @@ namespace PixelEngine.Presentation
             if (!InRange(recipe.SecondaryBandThin, SecondaryBandThinMin, SecondaryBandThinMax)) { return "secondary band thin " + recipe.SecondaryBandThin; }
             if (!InRange(recipe.ClusterCount, ClusterCountMin, ClusterCountMax)) { return "cluster count " + recipe.ClusterCount; }
             if (!InRange(recipe.ClusterBoost, ClusterBoostMin, ClusterBoostMax)) { return "cluster boost " + recipe.ClusterBoost; }
-            if (!InRange(recipe.HeroCount, HeroCountMin, HeroCountMax)) { return "hero count " + recipe.HeroCount; }
+            if (!InRange(recipe.StarSizeSteps, StarSizeStepsMin, StarSizeStepsMax)) { return "star size steps " + recipe.StarSizeSteps; }
+            if (!InRange(recipe.StarEdgeDark, StarEdgeDarkMin, StarEdgeDarkMax)) { return "star edge dark " + recipe.StarEdgeDark; }
+            if (!InRange(recipe.HeroFraction, HeroFractionMin, HeroFractionMax)) { return "hero fraction " + recipe.HeroFraction; }
             if (!InRange(recipe.GalaxyCount, GalaxyCountMin, GalaxyCountMax)) { return "galaxy count " + recipe.GalaxyCount; }
             if (!InRange(recipe.StarStrength, NadirStarStrength, 1f)) { return "star strength " + recipe.StarStrength; }
             if (!InRange(recipe.StarDensity, StarDensityMin, StarDensityMax)) { return "star density " + recipe.StarDensity; }
-            if (!InRange(recipe.StarSizePixels, StarSizeMin, StarSizeMax)) { return "star size " + recipe.StarSizePixels; }
-            if (!InRange(recipe.StarSizeSpread, StarSizeSpreadMin, StarSizeSpreadMax)) { return "star size spread " + recipe.StarSizeSpread; }
-            if (!InRange(recipe.StarBands, StarBandsMin, StarBandsMax)) { return "star bands " + recipe.StarBands; }
+
             if (!InRange(recipe.Exposure, ExposureMin * exposureScale, ExposureMax * exposureScale)) { return "exposure " + recipe.Exposure; }
             if (nadir && recipe.PaletteBands != 0) { return "nadir posterize " + recipe.PaletteBands; }
             if (recipe.PaletteBands != 0) { return "posterize bands " + recipe.PaletteBands; }
@@ -722,7 +727,9 @@ namespace PixelEngine.Presentation
         public const float SecondaryBandThinMin = 0f, SecondaryBandThinMax = 1f;
         public const float ClusterCountMin = 0f, ClusterCountMax = 6f;
         public const float ClusterBoostMin = 0f, ClusterBoostMax = 2f;
-        public const float HeroCountMin = 0f, HeroCountMax = 40f;
+        public const float StarSizeStepsMin = 2f, StarSizeStepsMax = 6f;
+        public const float StarEdgeDarkMin = 0f, StarEdgeDarkMax = 1f;
+        public const float HeroFractionMin = 0f, HeroFractionMax = 1f;
         public const float GalaxyCountMin = 0f, GalaxyCountMax = 6f;
         public const float NebulaWaveAmplitudeMin = 0f, NebulaWaveAmplitudeMax = 240f;
         public const float NebulaWaveSecondAmplitudeMin = 0f, NebulaWaveSecondAmplitudeMax = 120f;
@@ -733,9 +740,7 @@ namespace PixelEngine.Presentation
         public const float LaneDepthMin = 0f, LaneDepthMax = 1f;
         public const float StarStrengthMin = 0f, StarStrengthMax = 1f;
         public const float StarDensityMin = 0f, StarDensityMax = 1f;
-        public const float StarSizeMin = 0.1f, StarSizeMax = 3f;
-        public const float StarSizeSpreadMin = 1f, StarSizeSpreadMax = 4f;
-        public const float StarBandsMin = 2f, StarBandsMax = 16f;
+
         public const float ExposureMin = 0f, ExposureMax = 4f;
         public const float PaletteBandsMin = 0f, PaletteBandsMax = 64f;
     }
