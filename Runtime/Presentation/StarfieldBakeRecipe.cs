@@ -103,6 +103,20 @@ namespace PixelEngine.Presentation
         public float CavityRim;
         public Color CavityRimColor;
 
+        /// <summary>The BG11c cosmic features: a secondary emission cloud at its own azimuth with
+        /// its own tint, one or two open star cluster pockets that boost the star layers, a count of
+        /// hero beacon stars with cross flares, and a count of distant pixel galaxies with cores and
+        /// halos drawn from the plan's lists.</summary>
+        public Color SecondaryTint;
+        public float SecondaryCloud;
+        public int CloudCount;
+        public int ClusterCount;
+        public float ClusterBoost;
+        public int HeroCount;
+        public int GalaxyCount;
+        public Color GalaxyCore;
+        public Color GalaxyHalo;
+
         public float StarStrength;
         public float StarDensity;
         public float StarSizePixels;
@@ -149,6 +163,15 @@ namespace PixelEngine.Presentation
         static readonly int CavityCoreId = Shader.PropertyToID("_CavityCore");
         static readonly int CavityRimId = Shader.PropertyToID("_CavityRim");
         static readonly int CavityRimColorId = Shader.PropertyToID("_CavityRimColor");
+        static readonly int SecondaryTintId = Shader.PropertyToID("_SecondaryTint");
+        static readonly int SecondaryCloudId = Shader.PropertyToID("_SecondaryCloud");
+        static readonly int CloudCountId = Shader.PropertyToID("_CloudCount");
+        static readonly int ClusterCountId = Shader.PropertyToID("_ClusterCount");
+        static readonly int ClusterBoostId = Shader.PropertyToID("_ClusterBoost");
+        static readonly int HeroCountId = Shader.PropertyToID("_HeroCount");
+        static readonly int GalaxyCountId = Shader.PropertyToID("_GalaxyCount");
+        static readonly int GalaxyCoreId = Shader.PropertyToID("_GalaxyCore");
+        static readonly int GalaxyHaloId = Shader.PropertyToID("_GalaxyHalo");
         static readonly int StarStrengthId = Shader.PropertyToID("_StarStrength");
         static readonly int StarDensityId = Shader.PropertyToID("_StarDensity");
         static readonly int StarSizeId = Shader.PropertyToID("_StarSize");
@@ -273,6 +296,15 @@ namespace PixelEngine.Presentation
             recipe.CavityCore = stream.Range(StarfieldBakeRules.CavityCoreMin, StarfieldBakeRules.CavityCoreMax);
             recipe.CavityRim = stream.Range(StarfieldBakeRules.CavityRimMin, StarfieldBakeRules.CavityRimMax);
             recipe.CavityRimColor = StarfieldBakeRules.CavityRimColors[stream.IntRange(0, StarfieldBakeRules.CavityRimColorCount - 1)];
+            recipe.SecondaryTint = StarfieldBakeRules.SecondaryTints[stream.IntRange(0, StarfieldBakeRules.SecondaryTintCount - 1)];
+            recipe.SecondaryCloud = stream.Range(StarfieldBakeRules.SecondaryCloudMin, StarfieldBakeRules.SecondaryCloudMax);
+            recipe.CloudCount = stream.IntRange(StarfieldBakeRules.CloudCountMin, StarfieldBakeRules.CloudCountMax);
+            recipe.ClusterCount = stream.IntRange(StarfieldBakeRules.ClusterCountMin, StarfieldBakeRules.ClusterCountMax);
+            recipe.ClusterBoost = stream.Range(StarfieldBakeRules.ClusterBoostMin, StarfieldBakeRules.ClusterBoostMax);
+            recipe.HeroCount = stream.IntRange(StarfieldBakeRules.HeroCountMin, StarfieldBakeRules.HeroCountMax);
+            recipe.GalaxyCount = stream.IntRange(StarfieldBakeRules.GalaxyCountMin, StarfieldBakeRules.GalaxyCountMax);
+            recipe.GalaxyCore = StarfieldBakeRules.GalaxyCores[stream.IntRange(0, StarfieldBakeRules.GalaxyCoreCount - 1)];
+            recipe.GalaxyHalo = StarfieldBakeRules.GalaxyHalos[stream.IntRange(0, StarfieldBakeRules.GalaxyHaloCount - 1)];
 
             recipe.StarDensity = stream.Range(StarfieldBakeRules.StarDensityMin, StarfieldBakeRules.StarDensityMax);
             recipe.StarSizePixels = stream.Range(StarfieldBakeRules.StarSizeMin, StarfieldBakeRules.StarSizeMax);
@@ -337,6 +369,15 @@ namespace PixelEngine.Presentation
             material.SetFloat(CavityCoreId, CavityCore);
             material.SetFloat(CavityRimId, CavityRim);
             material.SetColor(CavityRimColorId, CavityRimColor);
+            material.SetColor(SecondaryTintId, SecondaryTint);
+            material.SetFloat(SecondaryCloudId, SecondaryCloud);
+            material.SetFloat(CloudCountId, CloudCount);
+            material.SetFloat(ClusterCountId, ClusterCount);
+            material.SetFloat(ClusterBoostId, ClusterBoost);
+            material.SetFloat(HeroCountId, HeroCount);
+            material.SetFloat(GalaxyCountId, GalaxyCount);
+            material.SetColor(GalaxyCoreId, GalaxyCore);
+            material.SetColor(GalaxyHaloId, GalaxyHalo);
             material.SetFloat(StarStrengthId, StarStrength);
             material.SetFloat(StarDensityId, StarDensity);
             material.SetFloat(StarSizeId, StarSizePixels);
@@ -471,6 +512,24 @@ namespace PixelEngine.Presentation
             Hex(0x891e2b), Hex(0xe07438), Hex(0xe69c69), Hex(0xc85086),
         };
 
+        // The BG11c feature colors: the secondary cloud's tint, and the galaxy cores and halos the
+        // plan names.
+        public const int SecondaryTintCount = 5;
+        public static readonly Color[] SecondaryTints = new Color[]
+        {
+            Hex(0x571c27), Hex(0xc42430), Hex(0xf5555d), Hex(0x3b1443), Hex(0x93388f),
+        };
+        public const float SecondaryCloudMin = 0.12f, SecondaryCloudMax = 0.30f;
+        public const int CloudCountMin = 8, CloudCountMax = 12;
+        public const int ClusterCountMin = 3, ClusterCountMax = 6;
+        public const float ClusterBoostMin = 0.60f, ClusterBoostMax = 1.20f;
+        public const int HeroCountMin = 24, HeroCountMax = 40;
+        public const int GalaxyCountMin = 4, GalaxyCountMax = 6;
+        public const int GalaxyCoreCount = 2;
+        public static readonly Color[] GalaxyCores = new Color[] { Hex(0xf9e6cf), Hex(0xc7cfdd) };
+        public const int GalaxyHaloCount = 2;
+        public static readonly Color[] GalaxyHalos = new Color[] { Hex(0x657392), Hex(0x424c6e) };
+
         public const float StarDensityMin = 0.55f, StarDensityMax = 0.90f;
         public const float StarSizeMin = 0.50f, StarSizeMax = 0.80f;
         public const float StarSizeSpreadMin = 1.6f, StarSizeSpreadMax = 3.0f;
@@ -525,6 +584,12 @@ namespace PixelEngine.Presentation
                 && InRange(recipe.CavityWobble, StarfieldBakeShaderRanges.CavityWobbleMin, StarfieldBakeShaderRanges.CavityWobbleMax)
                 && InRange(recipe.CavityCore, StarfieldBakeShaderRanges.CavityCoreMin, StarfieldBakeShaderRanges.CavityCoreMax)
                 && InRange(recipe.CavityRim, StarfieldBakeShaderRanges.CavityRimMin, StarfieldBakeShaderRanges.CavityRimMax)
+                && InRange(recipe.SecondaryCloud, StarfieldBakeShaderRanges.SecondaryCloudMin, StarfieldBakeShaderRanges.SecondaryCloudMax)
+                && InRange(recipe.CloudCount, StarfieldBakeShaderRanges.CloudCountMin, StarfieldBakeShaderRanges.CloudCountMax)
+                && InRange(recipe.ClusterCount, StarfieldBakeShaderRanges.ClusterCountMin, StarfieldBakeShaderRanges.ClusterCountMax)
+                && InRange(recipe.ClusterBoost, StarfieldBakeShaderRanges.ClusterBoostMin, StarfieldBakeShaderRanges.ClusterBoostMax)
+                && InRange(recipe.HeroCount, StarfieldBakeShaderRanges.HeroCountMin, StarfieldBakeShaderRanges.HeroCountMax)
+                && InRange(recipe.GalaxyCount, StarfieldBakeShaderRanges.GalaxyCountMin, StarfieldBakeShaderRanges.GalaxyCountMax)
                 && InRange(recipe.NebulaFloor, StarfieldBakeShaderRanges.NebulaFloorMin, StarfieldBakeShaderRanges.NebulaFloorMax)
                 && InRange(recipe.NebulaContrast, StarfieldBakeShaderRanges.NebulaContrastMin, StarfieldBakeShaderRanges.NebulaContrastMax)
                 && InRange(recipe.NebulaBands, StarfieldBakeShaderRanges.NebulaBandsMin, StarfieldBakeShaderRanges.NebulaBandsMax)
@@ -592,6 +657,12 @@ namespace PixelEngine.Presentation
             if (!InRange(recipe.CavityWobble, CavityWobbleMin, CavityWobbleMax)) { return "cavity wobble " + recipe.CavityWobble; }
             if (!InRange(recipe.CavityCore, CavityCoreMin, CavityCoreMax)) { return "cavity core " + recipe.CavityCore; }
             if (!InRange(recipe.CavityRim, CavityRimMin, CavityRimMax)) { return "cavity rim " + recipe.CavityRim; }
+            if (!InRange(recipe.SecondaryCloud, SecondaryCloudMin, SecondaryCloudMax)) { return "secondary cloud " + recipe.SecondaryCloud; }
+            if (!InRange(recipe.CloudCount, CloudCountMin, CloudCountMax)) { return "cloud count " + recipe.CloudCount; }
+            if (!InRange(recipe.ClusterCount, ClusterCountMin, ClusterCountMax)) { return "cluster count " + recipe.ClusterCount; }
+            if (!InRange(recipe.ClusterBoost, ClusterBoostMin, ClusterBoostMax)) { return "cluster boost " + recipe.ClusterBoost; }
+            if (!InRange(recipe.HeroCount, HeroCountMin, HeroCountMax)) { return "hero count " + recipe.HeroCount; }
+            if (!InRange(recipe.GalaxyCount, GalaxyCountMin, GalaxyCountMax)) { return "galaxy count " + recipe.GalaxyCount; }
             if (!InRange(recipe.StarStrength, NadirStarStrength, 1f)) { return "star strength " + recipe.StarStrength; }
             if (!InRange(recipe.StarDensity, StarDensityMin, StarDensityMax)) { return "star density " + recipe.StarDensity; }
             if (!InRange(recipe.StarSizePixels, StarSizeMin, StarSizeMax)) { return "star size " + recipe.StarSizePixels; }
@@ -635,6 +706,12 @@ namespace PixelEngine.Presentation
         public const float CavityWobbleMin = 0f, CavityWobbleMax = 1f;
         public const float CavityCoreMin = 0f, CavityCoreMax = 1f;
         public const float CavityRimMin = 0f, CavityRimMax = 1f;
+        public const float SecondaryCloudMin = 0f, SecondaryCloudMax = 1f;
+        public const float CloudCountMin = 0f, CloudCountMax = 12f;
+        public const float ClusterCountMin = 0f, ClusterCountMax = 6f;
+        public const float ClusterBoostMin = 0f, ClusterBoostMax = 2f;
+        public const float HeroCountMin = 0f, HeroCountMax = 40f;
+        public const float GalaxyCountMin = 0f, GalaxyCountMax = 6f;
         public const float NebulaWaveAmplitudeMin = 0f, NebulaWaveAmplitudeMax = 240f;
         public const float NebulaWaveSecondAmplitudeMin = 0f, NebulaWaveSecondAmplitudeMax = 120f;
         public const float NebulaFloorMin = 0f, NebulaFloorMax = 0.9f;
