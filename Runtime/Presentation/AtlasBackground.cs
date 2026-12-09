@@ -290,7 +290,15 @@ namespace PixelEngine.Presentation
             // sampler answers is a fixed screen-divided-by-upscale texel count, and a
             // fixed box never resamples a texel grid under zoom. The parallax modifier
             // no longer shrinks the region; travel moves it across the atlas instead.
+            // The read window carries the parallax zoom: it shrinks with the parent
+            // camera's UV zoom at the modifier rate, so the backdrop magnifies under
+            // zoom. The box the sampler answers stays fixed below at the cell whole,
+            // and the zoom scale applies to the uv before the atlas correction runs.
             float zoom = 1f;
+            if (parentCamera != null && cameraConfig != null)
+            {
+                zoom = 1f + (parentCamera.GetUVZoomLevel() - 1f) * cameraConfig.backgroundParallaxModifier;
+            }
 
             AnsweredPose = samplingMode == AtlasSamplingMode.QuantizedSnap
                 ? AtlasBackgroundLayout.QuantizedPose(pose, quantizedStepsPerCell)
@@ -319,6 +327,11 @@ namespace PixelEngine.Presentation
             Rect inner = AtlasBackgroundLayout.CellRect(AnsweredPose, columns, rows, zoom, viewAspect, textureAspect);
             outputImage.uvRect = inner;
 
+            // The box the snap answers: the cell whole, without zoom. Its size is the
+            // fixed screen-divided-by-upscale texel count, so the sampler's scale
+            // never changes with zoom and the zoom scale rides the uv instead.
+            Rect box = AtlasBackgroundLayout.CellRect(AnsweredPose, columns, rows, 1f, viewAspect, textureAspect);
+
             // The box the snap runs inside: the uv region the screen reads. The shader
             // anchors its snap scale and phase to this rect, so the texel grid rides
             // the region the screen reads and not the atlas grid a fractional region
@@ -327,7 +340,7 @@ namespace PixelEngine.Presentation
             // count, and the box math carries integer texel offsets through unchanged.
             if (modeMaterial != null)
             {
-                modeMaterial.SetVector("_RegionRect", new Vector4(inner.x, inner.y, inner.width, inner.height));
+                modeMaterial.SetVector("_RegionRect", new Vector4(box.x, box.y, box.width, box.height));
             }
 
             if (nadirImage != null)
