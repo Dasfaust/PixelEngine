@@ -103,13 +103,16 @@ namespace PixelEngine.Presentation
         public float CavityRim;
         public Color CavityRimColor;
 
-        /// <summary>The BG11c cosmic features: a secondary emission cloud at its own azimuth with
-        /// its own tint, one or two open star cluster pockets that boost the star layers, a count of
-        /// hero beacon stars with cross flares, and a count of distant pixel galaxies with cores and
-        /// halos drawn from the plan's lists.</summary>
+        /// <summary>The BG11c cosmic features: the secondary emission veil that covers the whole
+        /// strip like a dust layer — three seed tints the veil's hue drifts between, the veil weight,
+        /// and how thin the veil runs inside the nebula band — plus one or two open star cluster
+        /// pockets that boost the star layers, a count of hero beacon stars with cross flares, and a
+        /// count of distant pixel galaxies with cores and halos drawn from the plan's lists.</summary>
         public Color SecondaryTint;
+        public Color SecondaryTintB;
+        public Color SecondaryTintC;
         public float SecondaryCloud;
-        public int CloudCount;
+        public float SecondaryBandThin;
         public int ClusterCount;
         public float ClusterBoost;
         public int HeroCount;
@@ -164,8 +167,10 @@ namespace PixelEngine.Presentation
         static readonly int CavityRimId = Shader.PropertyToID("_CavityRim");
         static readonly int CavityRimColorId = Shader.PropertyToID("_CavityRimColor");
         static readonly int SecondaryTintId = Shader.PropertyToID("_SecondaryTint");
+        static readonly int SecondaryTintBId = Shader.PropertyToID("_SecondaryTintB");
+        static readonly int SecondaryTintCId = Shader.PropertyToID("_SecondaryTintC");
         static readonly int SecondaryCloudId = Shader.PropertyToID("_SecondaryCloud");
-        static readonly int CloudCountId = Shader.PropertyToID("_CloudCount");
+        static readonly int SecondaryBandThinId = Shader.PropertyToID("_SecondaryBandThin");
         static readonly int ClusterCountId = Shader.PropertyToID("_ClusterCount");
         static readonly int ClusterBoostId = Shader.PropertyToID("_ClusterBoost");
         static readonly int HeroCountId = Shader.PropertyToID("_HeroCount");
@@ -296,9 +301,14 @@ namespace PixelEngine.Presentation
             recipe.CavityCore = stream.Range(StarfieldBakeRules.CavityCoreMin, StarfieldBakeRules.CavityCoreMax);
             recipe.CavityRim = stream.Range(StarfieldBakeRules.CavityRimMin, StarfieldBakeRules.CavityRimMax);
             recipe.CavityRimColor = StarfieldBakeRules.CavityRimColors[stream.IntRange(0, StarfieldBakeRules.CavityRimColorCount - 1)];
-            recipe.SecondaryTint = StarfieldBakeRules.SecondaryTints[stream.IntRange(0, StarfieldBakeRules.SecondaryTintCount - 1)];
+            // The veil's hue drift needs two families in one sky: tint A draws from the warm and
+            // crimson entries, tint B from the violet and magenta ones, and tint C from either, so a
+            // seed never draws three tints of one family and the drift reads across the strip.
+            recipe.SecondaryTint = StarfieldBakeRules.SecondaryTints[stream.IntRange(0, 2)];
+            recipe.SecondaryTintB = StarfieldBakeRules.SecondaryTints[stream.IntRange(3, 4)];
+            recipe.SecondaryTintC = StarfieldBakeRules.SecondaryTints[stream.IntRange(0, StarfieldBakeRules.SecondaryTintCount - 1)];
             recipe.SecondaryCloud = stream.Range(StarfieldBakeRules.SecondaryCloudMin, StarfieldBakeRules.SecondaryCloudMax);
-            recipe.CloudCount = stream.IntRange(StarfieldBakeRules.CloudCountMin, StarfieldBakeRules.CloudCountMax);
+            recipe.SecondaryBandThin = stream.Range(StarfieldBakeRules.SecondaryBandThinMin, StarfieldBakeRules.SecondaryBandThinMax);
             recipe.ClusterCount = stream.IntRange(StarfieldBakeRules.ClusterCountMin, StarfieldBakeRules.ClusterCountMax);
             recipe.ClusterBoost = stream.Range(StarfieldBakeRules.ClusterBoostMin, StarfieldBakeRules.ClusterBoostMax);
             recipe.HeroCount = stream.IntRange(StarfieldBakeRules.HeroCountMin, StarfieldBakeRules.HeroCountMax);
@@ -370,8 +380,10 @@ namespace PixelEngine.Presentation
             material.SetFloat(CavityRimId, CavityRim);
             material.SetColor(CavityRimColorId, CavityRimColor);
             material.SetColor(SecondaryTintId, SecondaryTint);
+            material.SetColor(SecondaryTintBId, SecondaryTintB);
+            material.SetColor(SecondaryTintCId, SecondaryTintC);
             material.SetFloat(SecondaryCloudId, SecondaryCloud);
-            material.SetFloat(CloudCountId, CloudCount);
+            material.SetFloat(SecondaryBandThinId, SecondaryBandThin);
             material.SetFloat(ClusterCountId, ClusterCount);
             material.SetFloat(ClusterBoostId, ClusterBoost);
             material.SetFloat(HeroCountId, HeroCount);
@@ -512,15 +524,15 @@ namespace PixelEngine.Presentation
             Hex(0x891e2b), Hex(0xe07438), Hex(0xe69c69), Hex(0xc85086),
         };
 
-        // The BG11c feature colors: the secondary cloud's tint, and the galaxy cores and halos the
-        // plan names.
+        // The BG11c feature colors: the secondary veil's three tints, and the galaxy cores and
+        // halos the plan names.
         public const int SecondaryTintCount = 5;
         public static readonly Color[] SecondaryTints = new Color[]
         {
             Hex(0x571c27), Hex(0xc42430), Hex(0xf5555d), Hex(0x3b1443), Hex(0x93388f),
         };
-        public const float SecondaryCloudMin = 0.12f, SecondaryCloudMax = 0.30f;
-        public const int CloudCountMin = 8, CloudCountMax = 12;
+        public const float SecondaryCloudMin = 0.08f, SecondaryCloudMax = 0.18f;
+        public const float SecondaryBandThinMin = 0.60f, SecondaryBandThinMax = 0.95f;
         public const int ClusterCountMin = 3, ClusterCountMax = 6;
         public const float ClusterBoostMin = 0.60f, ClusterBoostMax = 1.20f;
         public const int HeroCountMin = 24, HeroCountMax = 40;
@@ -585,7 +597,7 @@ namespace PixelEngine.Presentation
                 && InRange(recipe.CavityCore, StarfieldBakeShaderRanges.CavityCoreMin, StarfieldBakeShaderRanges.CavityCoreMax)
                 && InRange(recipe.CavityRim, StarfieldBakeShaderRanges.CavityRimMin, StarfieldBakeShaderRanges.CavityRimMax)
                 && InRange(recipe.SecondaryCloud, StarfieldBakeShaderRanges.SecondaryCloudMin, StarfieldBakeShaderRanges.SecondaryCloudMax)
-                && InRange(recipe.CloudCount, StarfieldBakeShaderRanges.CloudCountMin, StarfieldBakeShaderRanges.CloudCountMax)
+                && InRange(recipe.SecondaryBandThin, StarfieldBakeShaderRanges.SecondaryBandThinMin, StarfieldBakeShaderRanges.SecondaryBandThinMax)
                 && InRange(recipe.ClusterCount, StarfieldBakeShaderRanges.ClusterCountMin, StarfieldBakeShaderRanges.ClusterCountMax)
                 && InRange(recipe.ClusterBoost, StarfieldBakeShaderRanges.ClusterBoostMin, StarfieldBakeShaderRanges.ClusterBoostMax)
                 && InRange(recipe.HeroCount, StarfieldBakeShaderRanges.HeroCountMin, StarfieldBakeShaderRanges.HeroCountMax)
@@ -658,7 +670,7 @@ namespace PixelEngine.Presentation
             if (!InRange(recipe.CavityCore, CavityCoreMin, CavityCoreMax)) { return "cavity core " + recipe.CavityCore; }
             if (!InRange(recipe.CavityRim, CavityRimMin, CavityRimMax)) { return "cavity rim " + recipe.CavityRim; }
             if (!InRange(recipe.SecondaryCloud, SecondaryCloudMin, SecondaryCloudMax)) { return "secondary cloud " + recipe.SecondaryCloud; }
-            if (!InRange(recipe.CloudCount, CloudCountMin, CloudCountMax)) { return "cloud count " + recipe.CloudCount; }
+            if (!InRange(recipe.SecondaryBandThin, SecondaryBandThinMin, SecondaryBandThinMax)) { return "secondary band thin " + recipe.SecondaryBandThin; }
             if (!InRange(recipe.ClusterCount, ClusterCountMin, ClusterCountMax)) { return "cluster count " + recipe.ClusterCount; }
             if (!InRange(recipe.ClusterBoost, ClusterBoostMin, ClusterBoostMax)) { return "cluster boost " + recipe.ClusterBoost; }
             if (!InRange(recipe.HeroCount, HeroCountMin, HeroCountMax)) { return "hero count " + recipe.HeroCount; }
@@ -707,7 +719,7 @@ namespace PixelEngine.Presentation
         public const float CavityCoreMin = 0f, CavityCoreMax = 1f;
         public const float CavityRimMin = 0f, CavityRimMax = 1f;
         public const float SecondaryCloudMin = 0f, SecondaryCloudMax = 1f;
-        public const float CloudCountMin = 0f, CloudCountMax = 12f;
+        public const float SecondaryBandThinMin = 0f, SecondaryBandThinMax = 1f;
         public const float ClusterCountMin = 0f, ClusterCountMax = 6f;
         public const float ClusterBoostMin = 0f, ClusterBoostMax = 2f;
         public const float HeroCountMin = 0f, HeroCountMax = 40f;

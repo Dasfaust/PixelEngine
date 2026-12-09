@@ -428,8 +428,10 @@ namespace PixelEngine.Tests
             Assert.AreEqual(first.CavityRim, second.CavityRim);
             Assert.AreEqual(first.CavityRimColor, second.CavityRimColor);
             Assert.AreEqual(first.SecondaryTint, second.SecondaryTint);
+            Assert.AreEqual(first.SecondaryTintB, second.SecondaryTintB);
+            Assert.AreEqual(first.SecondaryTintC, second.SecondaryTintC);
             Assert.AreEqual(first.SecondaryCloud, second.SecondaryCloud);
-            Assert.AreEqual(first.CloudCount, second.CloudCount);
+            Assert.AreEqual(first.SecondaryBandThin, second.SecondaryBandThin);
             Assert.AreEqual(first.ClusterCount, second.ClusterCount);
             Assert.AreEqual(first.ClusterBoost, second.ClusterBoost);
             Assert.AreEqual(first.HeroCount, second.HeroCount);
