@@ -145,6 +145,12 @@ namespace PixelEngine.Presentation
         private float nadirFade;
         private Rect lastRect = Rect.zero;
         private Material appliedMaterial;
+
+        private void OnDestroy()
+        {
+            ViewportMaterialRuntime.Release(quantizedSamplingMaterial);
+            ViewportMaterialRuntime.Release(bilinearSamplingMaterial);
+        }
         private bool missingReported;
 
         /// <summary>The pose value that reads the nadir cell (row 1, column 0).</summary>
@@ -289,9 +295,13 @@ namespace PixelEngine.Presentation
                 ? AtlasBackgroundLayout.QuantizedPose(pose, quantizedStepsPerCell)
                 : pose;
 
-            Material modeMaterial = samplingMode == AtlasSamplingMode.QuantizedSnap
+            // The sampling material writes a uniform every frame, so it draws from the
+            // runtime copy and never from the authored asset: a write into the asset
+            // would serialize itself into the file on the next save.
+            Material authoredMaterial = samplingMode == AtlasSamplingMode.QuantizedSnap
                 ? quantizedSamplingMaterial
                 : bilinearSamplingMaterial;
+            Material modeMaterial = ViewportMaterialRuntime.Acquire(authoredMaterial);
             if (modeMaterial != appliedMaterial)
             {
                 appliedMaterial = modeMaterial;
@@ -307,6 +317,17 @@ namespace PixelEngine.Presentation
             // whole cell is the display window and one texel covers exactly k screen pixels.
             Rect inner = AtlasBackgroundLayout.CellRect(AnsweredPose, columns, rows, zoom, viewAspect, textureAspect);
             outputImage.uvRect = inner;
+
+            // The box the snap runs inside: the uv region the screen reads. The shader
+            // anchors its snap scale and phase to this rect, so the texel grid rides
+            // the region the screen reads and not the atlas grid a fractional region
+            // offset slides across. The nadir image shares the material and reads its
+            // own cell through the same box: the two cells differ by a whole texel
+            // count, and the box math carries integer texel offsets through unchanged.
+            if (modeMaterial != null)
+            {
+                modeMaterial.SetVector("_RegionRect", new Vector4(inner.x, inner.y, inner.width, inner.height));
+            }
 
             if (nadirImage != null)
             {
