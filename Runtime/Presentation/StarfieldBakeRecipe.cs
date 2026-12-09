@@ -460,16 +460,19 @@ namespace PixelEngine.Presentation
         public const float NebulaOffsetFractionMin = -0.18f, NebulaOffsetFractionMax = 0.18f;
         public const float NebulaWidthFractionMin = 0.14f, NebulaWidthFractionMax = 0.42f;
         // The detail scale answers wafting cloud mass: a finer scale reads as strands
-        // rather than as clouds. The ridge mix keeps only a hint of ridge, the contrast
-        // threshold stays soft so cloud edges waft, the floor and coverage let more of
-        // the field become cloud and paint it thicker.
+        // rather than as clouds. The ridge mix keeps only a hint of ridge, so the body
+        // stays smooth, and the coverage paints the cloud thicker.
         public const float NebulaScaleMin = 0.035f, NebulaScaleMax = 0.07f;
         public const float NebulaRidgeMixMin = 0.15f, NebulaRidgeMixMax = 0.35f;
         public const float NebulaFilamentScaleMin = 0.35f, NebulaFilamentScaleMax = 0.60f;
         public const float NebulaDustScaleMin = 0.45f, NebulaDustScaleMax = 0.80f;
         public const float NebulaWarpMin = 4f, NebulaWarpMax = 14f;
-        public const float NebulaFloorMin = 0.14f, NebulaFloorMax = 0.26f;
-        public const float NebulaContrastMin = 1.2f, NebulaContrastMax = 2.2f;
+        // The floor is the density dial: it decides how much of the field body
+        // passes the threshold, so a low floor keeps the cloud mass whole instead of
+        // keeping only its crests. Contrast carries tone in the mid field, so it stays
+        // at a middle value: soft edges without thinning the body.
+        public const float NebulaFloorMin = 0.08f, NebulaFloorMax = 0.18f;
+        public const float NebulaContrastMin = 1.6f, NebulaContrastMax = 2.6f;
         public const int NebulaBandsMin = 4, NebulaBandsMax = 8;
         public const float NebulaCoverMin = 0.70f, NebulaCoverMax = 1.00f;
 
