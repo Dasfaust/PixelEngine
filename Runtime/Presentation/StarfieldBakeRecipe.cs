@@ -210,12 +210,6 @@ namespace PixelEngine.Presentation
                 CellHeight = height
             };
 
-            float baseHue = stream.Range(ranges.DeepHueMin, ranges.DeepHueMax);
-            float saturation = stream.Range(ranges.DeepSaturationMin, ranges.DeepSaturationMax);
-            recipe.DeepTop = Color.HSVToRGB(baseHue, saturation,
-                stream.Range(ranges.DeepTopValueMin, ranges.DeepTopValueMax));
-            recipe.DeepBottom = Color.HSVToRGB(baseHue, saturation * StarfieldBakeRules.DeepBottomSaturationScale,
-                stream.Range(ranges.DeepBottomValueMin, ranges.DeepBottomValueMax));
             recipe.GradientBands = stream.IntRange(StarfieldBakeRules.GradientBandsMin, StarfieldBakeRules.GradientBandsMax);
 
             recipe.NebulaAngleDegrees = stream.Range(StarfieldBakeRules.NebulaAngleMin, StarfieldBakeRules.NebulaAngleMax);
@@ -248,6 +242,12 @@ namespace PixelEngine.Presentation
             recipe.NebulaRamp6 = ramp[6];
             recipe.NebulaRamp7 = ramp[7];
             recipe.DustTint = StarfieldBakeRules.DustTints[stream.IntRange(0, StarfieldBakeRules.DustTintCount - 1)];
+
+            // The sky follows the family: the ramp's edge color darkened into a deep-space pair, so
+            // the band sits on a sky of its own hue instead of one that contrasts it. A picture read
+            // called a crimson band on an indigo sky very contrast-y.
+            recipe.DeepTop = StarfieldBakeRules.Scaled(recipe.NebulaRamp0, StarfieldBakeRules.SkyTopScale);
+            recipe.DeepBottom = StarfieldBakeRules.Scaled(recipe.NebulaRamp0, StarfieldBakeRules.SkyBottomScale);
 
             recipe.LaneScale = stream.Range(StarfieldBakeRules.LaneScaleMin, StarfieldBakeRules.LaneScaleMax);
             recipe.LaneDepth = stream.Range(StarfieldBakeRules.LaneDepthMin, StarfieldBakeRules.LaneDepthMax);
@@ -321,10 +321,11 @@ namespace PixelEngine.Presentation
 
     /// <summary>
     /// <summary>
-    /// The ten color draws a seed makes, each as a min and a max the draw runs inside. A caller
-    /// authors these to state a color family — a teal sky, warm stars — and every seed keeps drawing
-    /// its own picture inside that family. The seed's draw order is fixed, so the layout numbers a
-    /// seed names stay the same when only the color ranges move.
+    /// The color draws a seed makes, each as a min and a max the draw runs inside. A caller authors
+    /// these to state a color family — warm stars — and every seed keeps drawing its own picture
+    /// inside that family. The seed's draw order is fixed, so the layout numbers a seed names stay
+    /// the same when only the color ranges move. The sky is not among these draws: it follows the
+    /// nebula family, the ramp's edge color darkened.
     ///
     /// <see cref="FromRules"/> answers the ranges the rules table ships, so a caller that names nothing
     /// draws exactly what the table draws today. Hue, saturation, and value all run 0 to 1, the same
@@ -334,11 +335,6 @@ namespace PixelEngine.Presentation
     [Serializable]
     public struct StarfieldBakeColorRanges
     {
-        public float DeepHueMin, DeepHueMax;
-        public float DeepSaturationMin, DeepSaturationMax;
-        public float DeepTopValueMin, DeepTopValueMax;
-        public float DeepBottomValueMin, DeepBottomValueMax;
-
         public float StarCoolHueMin, StarCoolHueMax;
         public float StarCoolSaturationMin, StarCoolSaturationMax;
         public float StarWarmHueMin, StarWarmHueMax;
@@ -350,15 +346,6 @@ namespace PixelEngine.Presentation
         {
             return new StarfieldBakeColorRanges
             {
-                DeepHueMin = StarfieldBakeRules.DeepHueMin,
-                DeepHueMax = StarfieldBakeRules.DeepHueMax,
-                DeepSaturationMin = StarfieldBakeRules.DeepSaturationMin,
-                DeepSaturationMax = StarfieldBakeRules.DeepSaturationMax,
-                DeepTopValueMin = StarfieldBakeRules.DeepTopValueMin,
-                DeepTopValueMax = StarfieldBakeRules.DeepTopValueMax,
-                DeepBottomValueMin = StarfieldBakeRules.DeepBottomValueMin,
-                DeepBottomValueMax = StarfieldBakeRules.DeepBottomValueMax,
-
 
                 StarCoolHueMin = StarfieldBakeRules.StarCoolHueMin,
                 StarCoolHueMax = StarfieldBakeRules.StarCoolHueMax,
@@ -385,15 +372,9 @@ namespace PixelEngine.Presentation
         public const int SeedMin = 0;
         public const int SeedMax = 999_999;
 
-        public const float DeepHueMin = 0.55f, DeepHueMax = 0.95f;
-        public const float DeepSaturationMin = 0.55f, DeepSaturationMax = 0.85f;
-
-        // The top of the view draws brighter than the bottom, the direction the authored palette
-        // states: its deepTop swatch reads brighter than its deepBottom. The values sit inside the
-        // palette's own deep colors, so a seed draws its sky in the same family the palette names.
-        public const float DeepTopValueMin = 0.14f, DeepTopValueMax = 0.20f;
-        public const float DeepBottomValueMin = 0.06f, DeepBottomValueMax = 0.11f;
-        public const float DeepBottomSaturationScale = 0.85f;
+        // The sky follows the nebula family: the ramp's edge color darkened by these scales into the
+        // deep-space pair, so the band sits on a sky of its own hue.
+        public const float SkyTopScale = 0.16f, SkyBottomScale = 0.07f;
 
         public const int GradientBandsMin = 8, GradientBandsMax = 18;
 
