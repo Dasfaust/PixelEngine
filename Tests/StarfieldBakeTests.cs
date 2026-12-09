@@ -434,7 +434,7 @@ namespace PixelEngine.Tests
             Assert.AreEqual(first.SecondaryBandThin, second.SecondaryBandThin);
             Assert.AreEqual(first.ClusterCount, second.ClusterCount);
             Assert.AreEqual(first.ClusterBoost, second.ClusterBoost);
-            Assert.AreEqual(first.StarSizeSteps, second.StarSizeSteps);
+            Assert.AreEqual(first.StarSizeMix, second.StarSizeMix);
             Assert.AreEqual(first.StarEdgeDark, second.StarEdgeDark);
             Assert.AreEqual(first.HeroFraction, second.HeroFraction);
             Assert.AreEqual(first.GalaxyCount, second.GalaxyCount);
