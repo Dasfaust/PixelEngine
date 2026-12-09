@@ -374,9 +374,14 @@ namespace PixelEngine.Presentation
 
         // The sky follows the nebula family: the ramp's edge color darkened by these scales into the
         // deep-space pair, so the band sits on a sky of its own hue.
-        public const float SkyTopScale = 0.26f, SkyBottomScale = 0.13f;
+        // The span is wide enough that the gradient line crosses several palette swatches even on a
+        // dark family: the viewport's nearest-swatch snap collapses steps that sit close together,
+        // and a narrow span left the dark families with a handful of visible bands.
+        public const float SkyTopScale = 0.34f, SkyBottomScale = 0.10f;
 
-        public const int GradientBandsMin = 8, GradientBandsMax = 18;
+        // The band count draws inside a tight range: a person gamut counted five bands on one seed
+        // and twenty on another, and the spread read as a discrepancy rather than as variation.
+        public const int GradientBandsMin = 12, GradientBandsMax = 16;
 
         // The phase of the spine wave, in degrees: a full turn, so the wave's sway reads at every
         // position around the strip.
