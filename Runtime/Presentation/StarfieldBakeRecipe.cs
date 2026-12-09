@@ -210,12 +210,6 @@ namespace PixelEngine.Presentation
                 CellHeight = height
             };
 
-            float baseHue = stream.Range(ranges.DeepHueMin, ranges.DeepHueMax);
-            float saturation = stream.Range(ranges.DeepSaturationMin, ranges.DeepSaturationMax);
-            recipe.DeepTop = Color.HSVToRGB(baseHue, saturation,
-                stream.Range(ranges.DeepTopValueMin, ranges.DeepTopValueMax));
-            recipe.DeepBottom = Color.HSVToRGB(baseHue, saturation * StarfieldBakeRules.DeepBottomSaturationScale,
-                stream.Range(ranges.DeepBottomValueMin, ranges.DeepBottomValueMax));
             recipe.GradientBands = stream.IntRange(StarfieldBakeRules.GradientBandsMin, StarfieldBakeRules.GradientBandsMax);
 
             recipe.NebulaAngleDegrees = stream.Range(StarfieldBakeRules.NebulaAngleMin, StarfieldBakeRules.NebulaAngleMax);
@@ -249,6 +243,12 @@ namespace PixelEngine.Presentation
             recipe.NebulaRamp7 = ramp[7];
             recipe.DustTint = StarfieldBakeRules.DustTints[stream.IntRange(0, StarfieldBakeRules.DustTintCount - 1)];
 
+            // The sky follows the family: the ramp's edge color darkened into a deep-space pair, so
+            // the band sits on a sky of its own hue instead of one that contrasts it. A picture read
+            // called a crimson band on an indigo sky very contrast-y.
+            recipe.DeepTop = StarfieldBakeRules.Scaled(recipe.NebulaRamp0, StarfieldBakeRules.SkyTopScale);
+            recipe.DeepBottom = StarfieldBakeRules.Scaled(recipe.NebulaRamp0, StarfieldBakeRules.SkyBottomScale);
+
             recipe.LaneScale = stream.Range(StarfieldBakeRules.LaneScaleMin, StarfieldBakeRules.LaneScaleMax);
             recipe.LaneDepth = stream.Range(StarfieldBakeRules.LaneDepthMin, StarfieldBakeRules.LaneDepthMax);
 
@@ -264,9 +264,11 @@ namespace PixelEngine.Presentation
                 stream.Range(ranges.StarWarmSaturationMin, ranges.StarWarmSaturationMax), 1f);
 
             recipe.Exposure = stream.Range(StarfieldBakeRules.ExposureMin, StarfieldBakeRules.ExposureMax);
-            recipe.PaletteBands = stream.Range(0f, 1f) < StarfieldBakeRules.PaletteChance
-                ? stream.IntRange(StarfieldBakeRules.PaletteBandsMin, StarfieldBakeRules.PaletteBandsMax)
-                : 0;
+            // The posterize draw left: a posterize count merged the sky's fine steps into plateaus,
+            // and a gamut read of one seed counted three chunky bands while its neighbour drew none
+            // and read as a gentle field. The shader's knob stays, off by default, for a look that
+            // wants the coarse snap.
+            recipe.PaletteBands = 0;
             return recipe;
         }
 
@@ -321,10 +323,11 @@ namespace PixelEngine.Presentation
 
     /// <summary>
     /// <summary>
-    /// The ten color draws a seed makes, each as a min and a max the draw runs inside. A caller
-    /// authors these to state a color family — a teal sky, warm stars — and every seed keeps drawing
-    /// its own picture inside that family. The seed's draw order is fixed, so the layout numbers a
-    /// seed names stay the same when only the color ranges move.
+    /// The color draws a seed makes, each as a min and a max the draw runs inside. A caller authors
+    /// these to state a color family — warm stars — and every seed keeps drawing its own picture
+    /// inside that family. The seed's draw order is fixed, so the layout numbers a seed names stay
+    /// the same when only the color ranges move. The sky is not among these draws: it follows the
+    /// nebula family, the ramp's edge color darkened.
     ///
     /// <see cref="FromRules"/> answers the ranges the rules table ships, so a caller that names nothing
     /// draws exactly what the table draws today. Hue, saturation, and value all run 0 to 1, the same
@@ -334,11 +337,6 @@ namespace PixelEngine.Presentation
     [Serializable]
     public struct StarfieldBakeColorRanges
     {
-        public float DeepHueMin, DeepHueMax;
-        public float DeepSaturationMin, DeepSaturationMax;
-        public float DeepTopValueMin, DeepTopValueMax;
-        public float DeepBottomValueMin, DeepBottomValueMax;
-
         public float StarCoolHueMin, StarCoolHueMax;
         public float StarCoolSaturationMin, StarCoolSaturationMax;
         public float StarWarmHueMin, StarWarmHueMax;
@@ -350,15 +348,6 @@ namespace PixelEngine.Presentation
         {
             return new StarfieldBakeColorRanges
             {
-                DeepHueMin = StarfieldBakeRules.DeepHueMin,
-                DeepHueMax = StarfieldBakeRules.DeepHueMax,
-                DeepSaturationMin = StarfieldBakeRules.DeepSaturationMin,
-                DeepSaturationMax = StarfieldBakeRules.DeepSaturationMax,
-                DeepTopValueMin = StarfieldBakeRules.DeepTopValueMin,
-                DeepTopValueMax = StarfieldBakeRules.DeepTopValueMax,
-                DeepBottomValueMin = StarfieldBakeRules.DeepBottomValueMin,
-                DeepBottomValueMax = StarfieldBakeRules.DeepBottomValueMax,
-
 
                 StarCoolHueMin = StarfieldBakeRules.StarCoolHueMin,
                 StarCoolHueMax = StarfieldBakeRules.StarCoolHueMax,
@@ -385,17 +374,16 @@ namespace PixelEngine.Presentation
         public const int SeedMin = 0;
         public const int SeedMax = 999_999;
 
-        public const float DeepHueMin = 0.55f, DeepHueMax = 0.95f;
-        public const float DeepSaturationMin = 0.55f, DeepSaturationMax = 0.85f;
+        // The sky follows the nebula family: the ramp's edge color darkened by these scales into the
+        // deep-space pair, so the band sits on a sky of its own hue.
+        // The span is wide enough that the gradient line crosses several palette swatches even on a
+        // dark family: the viewport's nearest-swatch snap collapses steps that sit close together,
+        // and a narrow span left the dark families with a handful of visible bands.
+        public const float SkyTopScale = 0.34f, SkyBottomScale = 0.10f;
 
-        // The top of the view draws brighter than the bottom, the direction the authored palette
-        // states: its deepTop swatch reads brighter than its deepBottom. The values sit inside the
-        // palette's own deep colors, so a seed draws its sky in the same family the palette names.
-        public const float DeepTopValueMin = 0.14f, DeepTopValueMax = 0.20f;
-        public const float DeepBottomValueMin = 0.06f, DeepBottomValueMax = 0.11f;
-        public const float DeepBottomSaturationScale = 0.85f;
-
-        public const int GradientBandsMin = 8, GradientBandsMax = 18;
+        // The band count draws inside a tight range: a person gamut counted five bands on one seed
+        // and twenty on another, and the spread read as a discrepancy rather than as variation.
+        public const int GradientBandsMin = 12, GradientBandsMax = 16;
 
         // The phase of the spine wave, in degrees: a full turn, so the wave's sway reads at every
         // position around the strip.
@@ -428,7 +416,7 @@ namespace PixelEngine.Presentation
 
         // The warm umber silhouettes the dust lanes tint toward.
         public const int DustTintCount = 3;
-        public static readonly Color[] DustTints = new Color[] { Hex(0x1c121c), Hex(0x391f21), Hex(0x5d2c28) };
+        public static readonly Color[] DustTints = new Color[] { Hex(0x391f21), Hex(0x5d2c28), Hex(0x8a4836) };
 
         static Color Hex(uint rgb)
         {
@@ -452,8 +440,6 @@ namespace PixelEngine.Presentation
         public const float StarWarmSaturationMin = 0.25f, StarWarmSaturationMax = 0.50f;
 
         public const float ExposureMin = 0.90f, ExposureMax = 1.15f;
-        public const float PaletteChance = 0.34f;
-        public const int PaletteBandsMin = 12, PaletteBandsMax = 24;
 
         public const float NadirStarStrength = 0f;
         public const float NadirWidthScale = 1.7f;
@@ -562,7 +548,7 @@ namespace PixelEngine.Presentation
             if (!InRange(recipe.StarBands, StarBandsMin, StarBandsMax)) { return "star bands " + recipe.StarBands; }
             if (!InRange(recipe.Exposure, ExposureMin * exposureScale, ExposureMax * exposureScale)) { return "exposure " + recipe.Exposure; }
             if (nadir && recipe.PaletteBands != 0) { return "nadir posterize " + recipe.PaletteBands; }
-            if (!nadir && !InRange(recipe.PaletteBands, 0, PaletteBandsMax)) { return "posterize bands " + recipe.PaletteBands; }
+            if (recipe.PaletteBands != 0) { return "posterize bands " + recipe.PaletteBands; }
             if (!(recipe.NebulaRamp0.grayscale < recipe.NebulaRamp7.grayscale)) { return "nebula ramp order"; }
             return string.Empty;
         }
