@@ -30,8 +30,10 @@ namespace PixelEngine.Presentation
         /// <summary>
         /// The cell size the bake targets: the background camera's render resolution for a screen
         /// of <c>screenWidth</c> by <c>screenHeight</c> at <c>backgroundDownscaleRatio</c>. The rule
-        /// mirrors <see cref="BackgroundCamera"/>: divide, round an odd result up to even, then add
-        /// the edge margin twice. A ratio below 1 is read as 1.
+        /// divides the screen by the ratio and rounds an odd result up to even. The cell is
+        /// exactly the screen over the ratio, so one cell texel covers the ratio's worth of
+        /// screen pixels at the display's integer upscale. The edge margin belongs to the world
+        /// camera's headroom, not to the bake cell. A ratio below 1 is read as 1.
         /// </summary>
         public static int2 CellResolution(int screenWidth, int screenHeight, int backgroundDownscaleRatio)
         {
@@ -41,8 +43,8 @@ namespace PixelEngine.Presentation
             if (width % 2 != 0) width++;
             if (height % 2 != 0) height++;
             return new int2(
-                width + (int)SubpixelCameraBase.EdgeMarginTexels * 2,
-                height + (int)SubpixelCameraBase.EdgeMarginTexels * 2);
+                width,
+                height);
         }
 
         /// <summary>

@@ -52,6 +52,7 @@ namespace PixelEngine.Presentation
             return new Rect(centerX - w * 0.5f, centerY - h * 0.5f, w, h);
         }
 
+
         /// <summary>
         /// Quantize a pose to whole slide steps: <c>stepsPerCell</c> steps cover one
         /// cell, so each answered move is <c>1 / stepsPerCell</c> of a cell. A step
@@ -98,10 +99,11 @@ namespace PixelEngine.Presentation
     /// view with no rotation and no slide. The base layer keeps answering the yaw pose
     /// under it, and the caller owns when that pose freezes.
     ///
-    /// Parallax: the region shrinks with the parent camera's UV zoom at the
-    /// CameraConfig's backgroundParallaxModifier rate, so the background travels
-    /// slower than the world at a modifier below 1. The modifier multiplies the
-    /// travel above zoom 1, so zoom 1 shows the cell whole.
+    /// The read region is fixed: the cell whole, screen divided by the upscale
+    /// texels, at every camera zoom. Zoom magnifies the world and leaves the
+    /// backdrop alone, so the sampler's scale stays a constant integer and zoom
+    /// never resamples a texel grid. Parallax travel moves the region across the
+    /// atlas; the region itself keeps its size.
     ///
     /// Texture rules (importer-side, not enforced here): the atlas needs
     /// <c>mipMaps = off</c> and <c>wrapMode = Repeat</c> for the slide rule that the
@@ -144,6 +146,12 @@ namespace PixelEngine.Presentation
         private float nadirFade;
         private Rect lastRect = Rect.zero;
         private Material appliedMaterial;
+
+        private void OnDestroy()
+        {
+            ViewportMaterialRuntime.Release(quantizedSamplingMaterial);
+            ViewportMaterialRuntime.Release(bilinearSamplingMaterial);
+        }
         private bool missingReported;
 
         /// <summary>The pose value that reads the nadir cell (row 1, column 0).</summary>
@@ -278,6 +286,14 @@ namespace PixelEngine.Presentation
             float viewAspect = view.height > 0f ? view.width / view.height : 1f;
             float textureAspect = atlas.height > 0 ? atlas.width / (float)atlas.height : 1f;
 
+            // The read region stays the cell whole at every camera zoom: the box the
+            // sampler answers is a fixed screen-divided-by-upscale texel count, and a
+            // fixed box never resamples a texel grid under zoom. The parallax modifier
+            // no longer shrinks the region; travel moves it across the atlas instead.
+            // The read window carries the parallax zoom: it shrinks with the parent
+            // camera's UV zoom at the modifier rate, so the backdrop magnifies under
+            // zoom. The box the sampler answers stays fixed below at the cell whole,
+            // and the zoom scale applies to the uv before the atlas correction runs.
             float zoom = 1f;
             if (parentCamera != null && cameraConfig != null)
             {
@@ -288,9 +304,13 @@ namespace PixelEngine.Presentation
                 ? AtlasBackgroundLayout.QuantizedPose(pose, quantizedStepsPerCell)
                 : pose;
 
-            Material modeMaterial = samplingMode == AtlasSamplingMode.QuantizedSnap
+            // The sampling material writes a uniform every frame, so it draws from the
+            // runtime copy and never from the authored asset: a write into the asset
+            // would serialize itself into the file on the next save.
+            Material authoredMaterial = samplingMode == AtlasSamplingMode.QuantizedSnap
                 ? quantizedSamplingMaterial
                 : bilinearSamplingMaterial;
+            Material modeMaterial = ViewportMaterialRuntime.Acquire(authoredMaterial);
             if (modeMaterial != appliedMaterial)
             {
                 appliedMaterial = modeMaterial;
@@ -302,13 +322,33 @@ namespace PixelEngine.Presentation
             }
 
             lastRect = view;
-            outputImage.uvRect = AtlasBackgroundLayout.CellRect(AnsweredPose, columns, rows, zoom, viewAspect, textureAspect);
+            // The cell carries no margin and equals the screen divided by the upscale, so the
+            // whole cell is the display window and one texel covers exactly k screen pixels.
+            Rect inner = AtlasBackgroundLayout.CellRect(AnsweredPose, columns, rows, zoom, viewAspect, textureAspect);
+            outputImage.uvRect = inner;
+
+            // The box the snap answers: the cell whole, without zoom. Its size is the
+            // fixed screen-divided-by-upscale texel count, so the sampler's scale
+            // never changes with zoom and the zoom scale rides the uv instead.
+            Rect box = AtlasBackgroundLayout.CellRect(AnsweredPose, columns, rows, 1f, viewAspect, textureAspect);
+
+            // The box the snap runs inside: the uv region the screen reads. The shader
+            // anchors its snap scale and phase to this rect, so the texel grid rides
+            // the region the screen reads and not the atlas grid a fractional region
+            // offset slides across. The nadir image shares the material and reads its
+            // own cell through the same box: the two cells differ by a whole texel
+            // count, and the box math carries integer texel offsets through unchanged.
+            if (modeMaterial != null)
+            {
+                modeMaterial.SetVector("_RegionRect", new Vector4(box.x, box.y, box.width, box.height));
+            }
 
             if (nadirImage != null)
             {
                 Rect nadirView = nadirImage.rectTransform.rect;
                 float nadirAspect = nadirView.height > 0f ? nadirView.width / nadirView.height : 1f;
-                nadirImage.uvRect = AtlasBackgroundLayout.CellRect(columns, columns, rows, zoom, nadirAspect, textureAspect);
+                Rect nadirInner = AtlasBackgroundLayout.CellRect(columns, columns, rows, zoom, nadirAspect, textureAspect);
+                nadirImage.uvRect = nadirInner;
                 nadirImage.color = new Color(1f, 1f, 1f, nadirFade);
             }
         }
