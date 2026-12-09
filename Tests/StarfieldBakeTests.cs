@@ -421,6 +421,12 @@ namespace PixelEngine.Tests
             Assert.AreEqual(first.DustTint, second.DustTint);
             Assert.AreEqual(first.LaneScale, second.LaneScale);
             Assert.AreEqual(first.LaneDepth, second.LaneDepth);
+            Assert.AreEqual(first.CavityCount, second.CavityCount);
+            Assert.AreEqual(first.CavityRadius, second.CavityRadius);
+            Assert.AreEqual(first.CavityWobble, second.CavityWobble);
+            Assert.AreEqual(first.CavityCore, second.CavityCore);
+            Assert.AreEqual(first.CavityRim, second.CavityRim);
+            Assert.AreEqual(first.CavityRimColor, second.CavityRimColor);
             Assert.AreEqual(first.StarStrength, second.StarStrength);
             Assert.AreEqual(first.StarDensity, second.StarDensity);
             Assert.AreEqual(first.StarSizePixels, second.StarSizePixels);
