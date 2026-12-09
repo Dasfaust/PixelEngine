@@ -23,24 +23,24 @@ namespace PixelEngine.Tests
         public void CellResolution_MatchesTheBackgroundCameraResolution()
         {
             int2 cell = StarfieldBakeLayout.CellResolution(1920, 1080, 2);
-            Assert.AreEqual(964, cell.x, "Half of 1920 is 960, even already, plus 4 texels of edge margin.");
-            Assert.AreEqual(544, cell.y, "Half of 1080 is 540, even already, plus 4 texels of edge margin.");
+            Assert.AreEqual(960, cell.x, "Half of 1920 is 960, even already: the cell is the screen over the ratio.");
+            Assert.AreEqual(540, cell.y, "Half of 1080 is 540, even already: the cell is the screen over the ratio.");
         }
 
         [Test]
         public void CellResolution_RoundsAnOddHalfUpToEven()
         {
             int2 cell = StarfieldBakeLayout.CellResolution(1919, 1079, 2);
-            Assert.AreEqual(964, cell.x, "Half of 1919 is 959, one short of even, so 960 plus the margin.");
-            Assert.AreEqual(544, cell.y, "Half of 1079 is 539, one short of even, so 540 plus the margin.");
+            Assert.AreEqual(960, cell.x, "Half of 1919 is 959, one short of even, so 960.");
+            Assert.AreEqual(540, cell.y, "Half of 1079 is 539, one short of even, so 540.");
         }
 
         [Test]
         public void CellResolution_ReadsARatioBelowOneAsOne()
         {
             int2 cell = StarfieldBakeLayout.CellResolution(1920, 1080, 0);
-            Assert.AreEqual(1924, cell.x);
-            Assert.AreEqual(1084, cell.y);
+            Assert.AreEqual(1920, cell.x);
+            Assert.AreEqual(1080, cell.y);
         }
 
         [Test]

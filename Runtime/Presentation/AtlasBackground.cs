@@ -52,6 +52,7 @@ namespace PixelEngine.Presentation
             return new Rect(centerX - w * 0.5f, centerY - h * 0.5f, w, h);
         }
 
+
         /// <summary>
         /// Quantize a pose to whole slide steps: <c>stepsPerCell</c> steps cover one
         /// cell, so each answered move is <c>1 / stepsPerCell</c> of a cell. A step
@@ -302,13 +303,17 @@ namespace PixelEngine.Presentation
             }
 
             lastRect = view;
-            outputImage.uvRect = AtlasBackgroundLayout.CellRect(AnsweredPose, columns, rows, zoom, viewAspect, textureAspect);
+            // The cell carries no margin and equals the screen divided by the upscale, so the
+            // whole cell is the display window and one texel covers exactly k screen pixels.
+            Rect inner = AtlasBackgroundLayout.CellRect(AnsweredPose, columns, rows, zoom, viewAspect, textureAspect);
+            outputImage.uvRect = inner;
 
             if (nadirImage != null)
             {
                 Rect nadirView = nadirImage.rectTransform.rect;
                 float nadirAspect = nadirView.height > 0f ? nadirView.width / nadirView.height : 1f;
-                nadirImage.uvRect = AtlasBackgroundLayout.CellRect(columns, columns, rows, zoom, nadirAspect, textureAspect);
+                Rect nadirInner = AtlasBackgroundLayout.CellRect(columns, columns, rows, zoom, nadirAspect, textureAspect);
+                nadirImage.uvRect = nadirInner;
                 nadirImage.color = new Color(1f, 1f, 1f, nadirFade);
             }
         }
