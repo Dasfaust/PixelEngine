@@ -338,10 +338,12 @@ namespace PixelEngine.Presentation
             recipe.CavityCore = stream.Range(StarfieldBakeRules.CavityCoreMin, StarfieldBakeRules.CavityCoreMax);
             recipe.CavityRim = stream.Range(StarfieldBakeRules.CavityRimMin, StarfieldBakeRules.CavityRimMax);
             recipe.CavityRimColor = StarfieldBakeRules.CavityRimColors[stream.IntRange(0, StarfieldBakeRules.CavityRimColorCount - 1)];
-            // The veil's hue drift needs two families in one sky: tint A draws from the warm and
-            // crimson entries, tint B from the violet and magenta ones, and tint C from either, so a
-            // seed never draws three tints of one family and the drift reads across the strip.
-            recipe.SecondaryTint = StarfieldBakeRules.SecondaryTints[stream.IntRange(0, 2)];
+            // The veil's hue drift needs two families in one sky, and the veil's own hue rolls
+            // across every family the pool carries — warm, crimson, violet, magenta, and blue — so
+            // a seed's veil never locks to red. Tint B still draws from the violet and magenta
+            // entries and tint C from either, so a seed never draws three tints of one family and
+            // the drift reads across the strip.
+            recipe.SecondaryTint = StarfieldBakeRules.SecondaryTints[stream.IntRange(0, StarfieldBakeRules.SecondaryTintCount - 1)];
             recipe.SecondaryTintB = StarfieldBakeRules.SecondaryTints[stream.IntRange(3, 4)];
             recipe.SecondaryTintC = StarfieldBakeRules.SecondaryTints[stream.IntRange(0, StarfieldBakeRules.SecondaryTintCount - 1)];
             recipe.SecondaryCloud = stream.Range(StarfieldBakeRules.SecondaryCloudMin, StarfieldBakeRules.SecondaryCloudMax);
@@ -593,10 +595,11 @@ namespace PixelEngine.Presentation
 
         // The BG11c feature colors: the secondary veil's three tints, and the galaxy cores and
         // halos the plan names.
-        public const int SecondaryTintCount = 5;
+        public const int SecondaryTintCount = 8;
         public static readonly Color[] SecondaryTints = new Color[]
         {
             Hex(0x571c27), Hex(0xc42430), Hex(0xf5555d), Hex(0x3b1443), Hex(0x93388f),
+            Hex(0x16324f), Hex(0x2a7fa8), Hex(0x6a3fb5),
         };
         public const float SecondaryCloudMin = 0.08f, SecondaryCloudMax = 0.18f;
         public const float SecondaryBandThinMin = 0.60f, SecondaryBandThinMax = 0.95f;
