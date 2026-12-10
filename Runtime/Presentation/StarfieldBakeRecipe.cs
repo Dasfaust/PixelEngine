@@ -71,6 +71,16 @@ namespace PixelEngine.Presentation
         /// lanes wider, so they read as pillars instead of smudges.</summary>
         public float NebulaDustScale;
         public float NebulaWarpPixels;
+
+        /// <summary>How far the band's borders wander in field pixels: the across-band distance
+        /// shifts on a wrapped noise before the band mask reads it, so the edges snake instead of
+        /// tracing one smooth function of the spine.</summary>
+        public float NebulaEdgeWarp;
+
+        /// <summary>How strongly a broad temperature field re-ranges the ramp walk: hot regions
+        /// run the full walk to the bright core, cold regions top out at a mid stop. Zero keeps one
+        /// uniform ramp across the band.</summary>
+        public float NebulaTempSplit;
         public float NebulaFloor;
         public float NebulaContrast;
         public int NebulaBands;
@@ -99,9 +109,22 @@ namespace PixelEngine.Presentation
         public int CavityCount;
         public float CavityRadius;
         public float CavityWobble;
+
+        /// <summary>How deeply a wrapped noise field carves the pocket wall, so the wall runs in
+        /// lobes and inlets instead of a wobbled circle.</summary>
+        public float CavityCarve;
+
+        /// <summary>How strongly the wall stretches along the pocket's shock direction: the rim
+        /// runs thick and bright downstream and thin upstream, and the gas bubble rides the calm
+        /// side.</summary>
+        public float CavityShock;
         public float CavityCore;
         public float CavityRim;
         public Color CavityRimColor;
+
+        /// <summary>How many flat plateaus the dust silhouette quantizes to. Zero keeps the smooth
+        /// gradient; three to six read as stepped pillars.</summary>
+        public int DustQuant;
 
         /// <summary>The BG11c cosmic features: the secondary emission veil that covers the whole
         /// strip like a dust layer — three seed tints the veil's hue drifts between, the veil weight,
@@ -151,6 +174,8 @@ namespace PixelEngine.Presentation
         static readonly int NebulaRidgeMixId = Shader.PropertyToID("_NebulaRidgeMix");
         static readonly int NebulaDustScaleId = Shader.PropertyToID("_NebulaDustScale");
         static readonly int NebulaWarpId = Shader.PropertyToID("_NebulaWarp");
+        static readonly int NebulaEdgeWarpId = Shader.PropertyToID("_NebulaEdgeWarp");
+        static readonly int NebulaTempSplitId = Shader.PropertyToID("_NebulaTempSplit");
         static readonly int NebulaFloorId = Shader.PropertyToID("_NebulaFloor");
         static readonly int NebulaContrastId = Shader.PropertyToID("_NebulaContrast");
         static readonly int NebulaBandsId = Shader.PropertyToID("_NebulaBands");
@@ -166,9 +191,12 @@ namespace PixelEngine.Presentation
         static readonly int DustTintId = Shader.PropertyToID("_DustTint");
         static readonly int LaneScaleId = Shader.PropertyToID("_LaneScale");
         static readonly int LaneDepthId = Shader.PropertyToID("_LaneDepth");
+        static readonly int DustQuantId = Shader.PropertyToID("_DustQuant");
         static readonly int CavityCountId = Shader.PropertyToID("_CavityCount");
         static readonly int CavityRadiusId = Shader.PropertyToID("_CavityRadius");
         static readonly int CavityWobbleId = Shader.PropertyToID("_CavityWobble");
+        static readonly int CavityCarveId = Shader.PropertyToID("_CavityCarve");
+        static readonly int CavityShockId = Shader.PropertyToID("_CavityShock");
         static readonly int CavityCoreId = Shader.PropertyToID("_CavityCore");
         static readonly int CavityRimId = Shader.PropertyToID("_CavityRim");
         static readonly int CavityRimColorId = Shader.PropertyToID("_CavityRimColor");
@@ -343,6 +371,14 @@ namespace PixelEngine.Presentation
             // and read as a gentle field. The shader's knob stays, off by default, for a look that
             // wants the coarse snap.
             recipe.PaletteBands = 0;
+
+            // The BG13 draws ride the end of the stream, so every number the earlier stages draw
+            // keeps its meaning across the cache bump.
+            recipe.NebulaEdgeWarp = stream.Range(StarfieldBakeRules.NebulaEdgeWarpMin, StarfieldBakeRules.NebulaEdgeWarpMax);
+            recipe.NebulaTempSplit = stream.Range(StarfieldBakeRules.NebulaTempSplitMin, StarfieldBakeRules.NebulaTempSplitMax);
+            recipe.CavityCarve = stream.Range(StarfieldBakeRules.CavityCarveMin, StarfieldBakeRules.CavityCarveMax);
+            recipe.CavityShock = stream.Range(StarfieldBakeRules.CavityShockMin, StarfieldBakeRules.CavityShockMax);
+            recipe.DustQuant = stream.IntRange(StarfieldBakeRules.DustQuantMin, StarfieldBakeRules.DustQuantMax);
             return recipe;
         }
 
@@ -368,6 +404,8 @@ namespace PixelEngine.Presentation
             material.SetFloat(NebulaRidgeMixId, NebulaRidgeMix);
             material.SetFloat(NebulaDustScaleId, NebulaDustScale);
             material.SetFloat(NebulaWarpId, NebulaWarpPixels);
+            material.SetFloat(NebulaEdgeWarpId, NebulaEdgeWarp);
+            material.SetFloat(NebulaTempSplitId, NebulaTempSplit);
             material.SetFloat(NebulaFloorId, NebulaFloor);
             material.SetFloat(NebulaContrastId, NebulaContrast);
             material.SetFloat(NebulaBandsId, NebulaBands);
@@ -383,9 +421,12 @@ namespace PixelEngine.Presentation
             material.SetColor(DustTintId, DustTint);
             material.SetFloat(LaneScaleId, LaneScale);
             material.SetFloat(LaneDepthId, LaneDepth);
+            material.SetFloat(DustQuantId, DustQuant);
             material.SetFloat(CavityCountId, CavityCount);
             material.SetFloat(CavityRadiusId, CavityRadius);
             material.SetFloat(CavityWobbleId, CavityWobble);
+            material.SetFloat(CavityCarveId, CavityCarve);
+            material.SetFloat(CavityShockId, CavityShock);
             material.SetFloat(CavityCoreId, CavityCore);
             material.SetFloat(CavityRimId, CavityRim);
             material.SetColor(CavityRimColorId, CavityRimColor);
@@ -488,6 +529,12 @@ namespace PixelEngine.Presentation
         public const float NebulaFilamentScaleMin = 0.35f, NebulaFilamentScaleMax = 0.60f;
         public const float NebulaDustScaleMin = 0.45f, NebulaDustScaleMax = 0.80f;
         public const float NebulaWarpMin = 4f, NebulaWarpMax = 14f;
+        // The band edge wander in field pixels: wide enough that the borders visibly snake, narrow
+        // enough that the band keeps its read against the sky.
+        public const float NebulaEdgeWarpMin = 20f, NebulaEdgeWarpMax = 70f;
+        // The temperature split: cold regions stop short of the ramp's bright stops, hot regions
+        // run the full walk.
+        public const float NebulaTempSplitMin = 0.35f, NebulaTempSplitMax = 0.85f;
         public const float NebulaFloorMin = 0.20f, NebulaFloorMax = 0.38f;
         public const float NebulaContrastMin = 1.8f, NebulaContrastMax = 3.4f;
         public const int NebulaBandsMin = 4, NebulaBandsMax = 8;
@@ -522,12 +569,20 @@ namespace PixelEngine.Presentation
 
         public const float LaneScaleMin = 0.035f, LaneScaleMax = 0.07f;
         public const float LaneDepthMin = 0.35f, LaneDepthMax = 0.75f;
+        // The dust quantization plateaus: enough steps to read as stepped tones, few enough that
+        // each plateau stays a readable slab.
+        public const int DustQuantMin = 3, DustQuantMax = 6;
 
         // The ionization cavities: one to three pockets per strip, and the warm ionization colors
         // the rim steps in, drawn from the plan's warm ramp entries.
         public const int CavityCountMin = 1, CavityCountMax = 3;
         public const float CavityRadiusMin = 0.16f, CavityRadiusMax = 0.30f;
         public const float CavityWobbleMin = 0.35f, CavityWobbleMax = 0.65f;
+        // The density carve and the shock asymmetry: the carve runs deep enough to break the wall
+        // out of a circle, and the shock runs strong enough to read at a glance without tearing
+        // the ring apart.
+        public const float CavityCarveMin = 0.35f, CavityCarveMax = 0.80f;
+        public const float CavityShockMin = 0.30f, CavityShockMax = 0.85f;
         public const float CavityCoreMin = 0.50f, CavityCoreMax = 0.80f;
         public const float CavityRimMin = 0.60f, CavityRimMax = 0.90f;
         public const int CavityRimColorCount = 4;
@@ -628,6 +683,11 @@ namespace PixelEngine.Presentation
                 && InRange(recipe.NebulaContrast, StarfieldBakeShaderRanges.NebulaContrastMin, StarfieldBakeShaderRanges.NebulaContrastMax)
                 && InRange(recipe.NebulaBands, StarfieldBakeShaderRanges.NebulaBandsMin, StarfieldBakeShaderRanges.NebulaBandsMax)
                 && InRange(recipe.NebulaCover, StarfieldBakeShaderRanges.NebulaCoverMin, StarfieldBakeShaderRanges.NebulaCoverMax)
+                && InRange(recipe.NebulaEdgeWarp, StarfieldBakeShaderRanges.NebulaEdgeWarpShaderMin, StarfieldBakeShaderRanges.NebulaEdgeWarpShaderMax)
+                && InRange(recipe.NebulaTempSplit, StarfieldBakeShaderRanges.NebulaTempSplitMin, StarfieldBakeShaderRanges.NebulaTempSplitMax)
+                && InRange(recipe.DustQuant, StarfieldBakeShaderRanges.DustQuantMin, StarfieldBakeShaderRanges.DustQuantMax)
+                && InRange(recipe.CavityCarve, StarfieldBakeShaderRanges.CavityCarveMin, StarfieldBakeShaderRanges.CavityCarveMax)
+                && InRange(recipe.CavityShock, StarfieldBakeShaderRanges.CavityShockMin, StarfieldBakeShaderRanges.CavityShockMax)
                 && InRange(recipe.LaneDepth, StarfieldBakeShaderRanges.LaneDepthMin, StarfieldBakeShaderRanges.LaneDepthMax)
                 && InRange(recipe.StarStrength, StarfieldBakeShaderRanges.StarStrengthMin, StarfieldBakeShaderRanges.StarStrengthMax)
                 && InRange(recipe.StarDensity, StarfieldBakeShaderRanges.StarDensityMin, StarfieldBakeShaderRanges.StarDensityMax)
@@ -676,6 +736,8 @@ namespace PixelEngine.Presentation
             if (!InRange(recipe.NebulaFilamentScale, NebulaFilamentScaleMin, NebulaFilamentScaleMax)) { return "filament scale " + recipe.NebulaFilamentScale; }
             if (!InRange(recipe.NebulaDustScale, NebulaDustScaleMin, NebulaDustScaleMax)) { return "dust scale " + recipe.NebulaDustScale; }
             if (!InRange(recipe.NebulaWarpPixels, NebulaWarpMin * warpScale, NebulaWarpMax * warpScale)) { return "nebula warp " + recipe.NebulaWarpPixels; }
+            if (!InRange(recipe.NebulaEdgeWarp, NebulaEdgeWarpMin, NebulaEdgeWarpMax)) { return "nebula edge warp " + recipe.NebulaEdgeWarp; }
+            if (!InRange(recipe.NebulaTempSplit, NebulaTempSplitMin, NebulaTempSplitMax)) { return "nebula temperature split " + recipe.NebulaTempSplit; }
             if (!InRange(recipe.NebulaFloor, NebulaFloorMin, NebulaFloorMax)) { return "nebula floor " + recipe.NebulaFloor; }
             if (!InRange(recipe.NebulaContrast, NebulaContrastMin * contrastScale, NebulaContrastMax * contrastScale)) { return "nebula contrast " + recipe.NebulaContrast; }
             if (!InRange(recipe.NebulaBands, NebulaBandsMin, NebulaBandsMax)) { return "nebula bands " + recipe.NebulaBands; }
@@ -684,9 +746,12 @@ namespace PixelEngine.Presentation
             if (!InRange(recipe.NebulaOffsetPixels, NebulaOffsetFractionMin * recipe.CellHeight, NebulaOffsetFractionMax * recipe.CellHeight)) { return "nebula offset " + recipe.NebulaOffsetPixels; }
             if (!InRange(recipe.LaneScale, LaneScaleMin, LaneScaleMax)) { return "lane scale " + recipe.LaneScale; }
             if (!InRange(recipe.LaneDepth, LaneDepthMin, LaneDepthMax)) { return "lane depth " + recipe.LaneDepth; }
+            if (!InRange(recipe.DustQuant, DustQuantMin, DustQuantMax)) { return "dust quantize " + recipe.DustQuant; }
             if (!InRange(recipe.CavityCount, CavityCountMin, CavityCountMax)) { return "cavity count " + recipe.CavityCount; }
             if (!InRange(recipe.CavityRadius, CavityRadiusMin, CavityRadiusMax)) { return "cavity radius " + recipe.CavityRadius; }
             if (!InRange(recipe.CavityWobble, CavityWobbleMin, CavityWobbleMax)) { return "cavity wobble " + recipe.CavityWobble; }
+            if (!InRange(recipe.CavityCarve, CavityCarveMin, CavityCarveMax)) { return "cavity carve " + recipe.CavityCarve; }
+            if (!InRange(recipe.CavityShock, CavityShockMin, CavityShockMax)) { return "cavity shock " + recipe.CavityShock; }
             if (!InRange(recipe.CavityCore, CavityCoreMin, CavityCoreMax)) { return "cavity core " + recipe.CavityCore; }
             if (!InRange(recipe.CavityRim, CavityRimMin, CavityRimMax)) { return "cavity rim " + recipe.CavityRim; }
             if (!InRange(recipe.SecondaryCloud, SecondaryCloudMin, SecondaryCloudMax)) { return "secondary cloud " + recipe.SecondaryCloud; }
@@ -736,6 +801,8 @@ namespace PixelEngine.Presentation
         public const float CavityCountMin = 0f, CavityCountMax = 3f;
         public const float CavityRadiusMin = 0.08f, CavityRadiusMax = 0.4f;
         public const float CavityWobbleMin = 0f, CavityWobbleMax = 1f;
+        public const float CavityCarveMin = 0f, CavityCarveMax = 1f;
+        public const float CavityShockMin = 0f, CavityShockMax = 1f;
         public const float CavityCoreMin = 0f, CavityCoreMax = 1f;
         public const float CavityRimMin = 0f, CavityRimMax = 1f;
         public const float SecondaryCloudMin = 0f, SecondaryCloudMax = 1f;
@@ -752,6 +819,9 @@ namespace PixelEngine.Presentation
         public const float NebulaContrastMin = 0.5f, NebulaContrastMax = 6f;
         public const float NebulaBandsMin = 2f, NebulaBandsMax = 32f;
         public const float NebulaCoverMin = 0f, NebulaCoverMax = 1f;
+        public const float NebulaEdgeWarpShaderMin = 0f, NebulaEdgeWarpShaderMax = 120f;
+        public const float NebulaTempSplitMin = 0f, NebulaTempSplitMax = 1f;
+        public const float DustQuantMin = 0f, DustQuantMax = 8f;
         public const float LaneDepthMin = 0f, LaneDepthMax = 1f;
         public const float StarStrengthMin = 0f, StarStrengthMax = 1f;
         public const float StarDensityMin = 0f, StarDensityMax = 1f;
