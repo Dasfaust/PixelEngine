@@ -115,15 +115,6 @@ namespace PixelEngine.Presentation
     [ExecuteAlways]
     public class AtlasBackground : MonoBehaviour
     {
-        /// <summary>The BG3 sampling modes, behind the shipped toggle.</summary>
-        public enum AtlasSamplingMode
-        {
-            /// <summary>Continuous slide, sampled through the bilinear point sampling material.</summary>
-            BilinearPointSampling,
-            /// <summary>Slide quantized to whole slide steps, sampled with the hard texel snap.</summary>
-            QuantizedSnap
-        }
-
         [SerializeField] private SubpixelCameraBase parentCamera;
         [SerializeField] private CameraConfig cameraConfig;
         [SerializeField] private RawImage outputImage;
@@ -134,23 +125,32 @@ namespace PixelEngine.Presentation
         [SerializeField] private int columns = 8;
         [Tooltip("Cell rows in the atlas grid. Two rows: yaw cells in row 0, the nadir image in row 1.")]
         [SerializeField] private int rows = 2;
-        [SerializeField] private AtlasSamplingMode samplingMode = AtlasSamplingMode.BilinearPointSampling;
-        [Tooltip("Mode B only: slide steps per cell, the rotation duration N. A step is a whole background pixel when N divides the cell width in pixels evenly.")]
-        [SerializeField, Min(1)] private int quantizedStepsPerCell = 5;
-        [Tooltip("Material that samples the atlas with texel-center snapping and the sub-texel blend. The PixelEngine/Atlas UI Sample shader with _TEXEL_BLEND. Empty uses the default UI material.")]
-        [SerializeField] private Material bilinearSamplingMaterial;
-        [Tooltip("Material that samples the atlas with the hard texel-center snap. The PixelEngine/Atlas UI Sample shader with _TEXEL_BLEND off. Empty uses the default UI material.")]
-        [SerializeField] private Material quantizedSamplingMaterial;
+        [Tooltip("The subpixel viewport shader the background samples through. The runtime copy carries the atlased keyword: the viewport UV is carried into the selected atlas cell and the original snap-and-ramp answers it. The cell index and the zoom level are the only two things the material ever hears.")]
+        [SerializeField] private Material atlasedMaterial;
 
         private float pose;
         private float nadirFade;
         private Rect lastRect = Rect.zero;
         private Material appliedMaterial;
+        private Material nadirMaterialInstance;
 
         private void OnDestroy()
         {
-            ViewportMaterialRuntime.Release(quantizedSamplingMaterial);
-            ViewportMaterialRuntime.Release(bilinearSamplingMaterial);
+            ViewportMaterialRuntime.Release(appliedMaterial);
+            if (nadirMaterialInstance != null)
+            {
+                // Edit-mode domain reloads run OnDestroy outside play mode, where Destroy
+                // is forbidden: the immediate variant releases the instance there too.
+                if (Application.isPlaying)
+                {
+                    UnityEngine.Object.Destroy(nadirMaterialInstance);
+                }
+                else
+                {
+                    UnityEngine.Object.DestroyImmediate(nadirMaterialInstance);
+                }
+                nadirMaterialInstance = null;
+            }
         }
         private bool missingReported;
 
@@ -168,19 +168,12 @@ namespace PixelEngine.Presentation
         /// <summary>The pose the component answers right now, slide fractions included.</summary>
         public float Pose => pose;
 
-        /// <summary>The answered pose after the sampling mode applies: in QuantizedSnap
-        /// this sits on the step grid, not on the caller's pose.</summary>
-        public float AnsweredPose { get; private set; }
-
         /// <summary>The alpha the nadir layer answers with, 0..1.</summary>
         public float NadirFade => nadirFade;
 
         /// <summary>True when a nadir fade layer is assigned, so the caller cross-fades
         /// instead of naming the nadir pose.</summary>
         public bool HasNadirLayer => nadirImage != null;
-
-        /// <summary>The shipped sampling-mode toggle (BG3).</summary>
-        public AtlasSamplingMode SamplingMode => samplingMode;
 
         public void SetAtlas(Texture2D value)
         {
@@ -198,14 +191,6 @@ namespace PixelEngine.Presentation
         public void SetNadirFade(float value)
         {
             nadirFade = math.clamp(value, 0f, 1f);
-            Apply();
-        }
-
-        /// <summary>Set the sampling mode live: the play-mode look pass toggles the
-        /// modes side by side on one scene, so no scene edit runs between reads.</summary>
-        public void SetSamplingMode(AtlasSamplingMode mode)
-        {
-            samplingMode = mode;
             Apply();
         }
 
@@ -283,8 +268,6 @@ namespace PixelEngine.Presentation
             missingReported = false;
 
             Rect view = outputImage.rectTransform.rect;
-            float viewAspect = view.height > 0f ? view.width / view.height : 1f;
-            float textureAspect = atlas.height > 0 ? atlas.width / (float)atlas.height : 1f;
 
             // The read region stays the cell whole at every camera zoom: the box the
             // sampler answers is a fixed screen-divided-by-upscale texel count, and a
@@ -300,55 +283,64 @@ namespace PixelEngine.Presentation
                 zoom = 1f + (parentCamera.GetUVZoomLevel() - 1f) * cameraConfig.backgroundParallaxModifier;
             }
 
-            AnsweredPose = samplingMode == AtlasSamplingMode.QuantizedSnap
-                ? AtlasBackgroundLayout.QuantizedPose(pose, quantizedStepsPerCell)
-                : pose;
-
-            // The sampling material writes a uniform every frame, so it draws from the
-            // runtime copy and never from the authored asset: a write into the asset
-            // would serialize itself into the file on the next save.
-            Material authoredMaterial = samplingMode == AtlasSamplingMode.QuantizedSnap
-                ? quantizedSamplingMaterial
-                : bilinearSamplingMaterial;
-            Material modeMaterial = ViewportMaterialRuntime.Acquire(authoredMaterial);
-            if (modeMaterial != appliedMaterial)
-            {
-                appliedMaterial = modeMaterial;
-                outputImage.material = modeMaterial;
-                if (nadirImage != null)
-                {
-                    nadirImage.material = modeMaterial;
-                }
-            }
-
             lastRect = view;
-            // The cell carries no margin and equals the screen divided by the upscale, so the
-            // whole cell is the display window and one texel covers exactly k screen pixels.
-            Rect inner = AtlasBackgroundLayout.CellRect(AnsweredPose, columns, rows, zoom, viewAspect, textureAspect);
-            outputImage.uvRect = inner;
 
-            // The box the snap answers: the cell whole, without zoom. Its size is the
-            // fixed screen-divided-by-upscale texel count, so the sampler's scale
-            // never changes with zoom and the zoom scale rides the uv instead.
-            Rect box = AtlasBackgroundLayout.CellRect(AnsweredPose, columns, rows, 1f, viewAspect, textureAspect);
+            // The material only ever hears two things: which cell the screen reads and
+            // the zoom level. Both ride as material uniforms on runtime copies, so the
+            // authored assets never take a write, and the uv rects stay at their authored
+            // full quad: the cell mapping and the zoom live in the shader now.
+            // The shader's tile math reads index `columns + k` for yaw cell k and
+            // index 0 for the nadir cell: the tile rows flip against the raw row
+            // number, so the yaw cell rides one grid row up in the index.
+            int yawCell = (int)math.floor(pose);
+            yawCell = ((yawCell % columns) + columns) % columns;
+            int baseCell = columns + yawCell;
+            // The slide rides the pose's fraction of a cell, so the read window travels
+            // across the strip row between whole-cell steps. The nadir cell is a single
+            // picture and never slides.
+            float slide = pose - math.floor(pose);
 
-            // The box the snap runs inside: the uv region the screen reads. The shader
-            // anchors its snap scale and phase to this rect, so the texel grid rides
-            // the region the screen reads and not the atlas grid a fractional region
-            // offset slides across. The nadir image shares the material and reads its
-            // own cell through the same box: the two cells differ by a whole texel
-            // count, and the box math carries integer texel offsets through unchanged.
-            if (modeMaterial != null)
+            Material baseMaterial = ViewportMaterialRuntime.Acquire(atlasedMaterial);
+            if (baseMaterial != null)
             {
-                modeMaterial.SetVector("_RegionRect", new Vector4(box.x, box.y, box.width, box.height));
+                baseMaterial.EnableKeyword("_ATLASED");
+                baseMaterial.SetVector("_AtlasSizeRange", new Vector4(columns, rows, baseCell, columns * rows));
+                baseMaterial.SetFloat("_ZoomLevel", zoom);
+                baseMaterial.SetVector("_AtlasSlide", new Vector4(slide, 0f, 0f, 0f));
+                // The background composites over the canvas, not over the world's black
+                // clear: standard UI alpha blending and no depth write.
+                baseMaterial.SetFloat("_SrcBlend", 5f);
+                baseMaterial.SetFloat("_DstBlend", 10f);
+                baseMaterial.SetFloat("_ZWrite", 0f);
+                baseMaterial.SetFloat("_Cull", 0f);
+            }
+            if (baseMaterial != appliedMaterial)
+            {
+                appliedMaterial = baseMaterial;
+                outputImage.material = baseMaterial;
             }
 
             if (nadirImage != null)
             {
-                Rect nadirView = nadirImage.rectTransform.rect;
-                float nadirAspect = nadirView.height > 0f ? nadirView.width / nadirView.height : 1f;
-                Rect nadirInner = AtlasBackgroundLayout.CellRect(columns, columns, rows, zoom, nadirAspect, textureAspect);
-                nadirImage.uvRect = nadirInner;
+                // The runtime copy cache answers one copy per authored material, so the two
+                // layers cannot share it: the nadir write would clobber the base cell. The
+                // nadir layer owns its own instance instead.
+                if (nadirMaterialInstance == null && atlasedMaterial != null)
+                {
+                    nadirMaterialInstance = new Material(atlasedMaterial);
+                }
+                if (nadirMaterialInstance != null)
+                {
+                    nadirMaterialInstance.EnableKeyword("_ATLASED");
+                    nadirMaterialInstance.SetVector("_AtlasSizeRange", new Vector4(columns, rows, 0, columns * rows));
+                    nadirMaterialInstance.SetFloat("_ZoomLevel", zoom);
+                    nadirMaterialInstance.SetVector("_AtlasSlide", Vector4.zero);
+                    nadirMaterialInstance.SetFloat("_SrcBlend", 5f);
+                    nadirMaterialInstance.SetFloat("_DstBlend", 10f);
+                    nadirMaterialInstance.SetFloat("_ZWrite", 0f);
+                    nadirMaterialInstance.SetFloat("_Cull", 0f);
+                    nadirImage.material = nadirMaterialInstance;
+                }
                 nadirImage.color = new Color(1f, 1f, 1f, nadirFade);
             }
         }
