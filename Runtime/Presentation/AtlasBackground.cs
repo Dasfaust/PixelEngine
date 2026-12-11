@@ -307,6 +307,8 @@ namespace PixelEngine.Presentation
                 baseMaterial.SetVector("_AtlasSizeRange", new Vector4(columns, rows, baseCell, columns * rows));
                 baseMaterial.SetFloat("_ZoomLevel", zoom);
                 baseMaterial.SetVector("_AtlasSlide", new Vector4(slide, 0f, 0f, 0f));
+                baseMaterial.SetFloat("_AtlasCellAspect",
+                    (atlas.width / (float)columns) / (atlas.height / (float)rows));
                 // The background composites over the canvas, not over the world's black
                 // clear: standard UI alpha blending and no depth write.
                 baseMaterial.SetFloat("_SrcBlend", 5f);
@@ -335,6 +337,8 @@ namespace PixelEngine.Presentation
                     nadirMaterialInstance.SetVector("_AtlasSizeRange", new Vector4(columns, rows, 0, columns * rows));
                     nadirMaterialInstance.SetFloat("_ZoomLevel", zoom);
                     nadirMaterialInstance.SetVector("_AtlasSlide", Vector4.zero);
+                    nadirMaterialInstance.SetFloat("_AtlasCellAspect",
+                        (atlas.width / (float)columns) / (atlas.height / (float)rows));
                     nadirMaterialInstance.SetFloat("_SrcBlend", 5f);
                     nadirMaterialInstance.SetFloat("_DstBlend", 10f);
                     nadirMaterialInstance.SetFloat("_ZWrite", 0f);
